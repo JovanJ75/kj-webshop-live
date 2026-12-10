@@ -1,7 +1,7 @@
 name: Dnevna arhiva porudžbina
 on:
-  schedule:
-    - cron: "17 2 * * *"   # every night ~03:17 Belgrade
+  # Nightly run is off until the IMAP_PASSWORD secret is added to the repo (the site already reads mail live).
+  # To turn it on, put back:  schedule: [{cron: "17 2 * * *"}]
   workflow_dispatch: {}
 permissions:
   contents: write
