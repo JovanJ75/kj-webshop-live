@@ -1,5 +1,5 @@
 """GET /api/data – order emails (archive + live IMAP), cached 5 min at Vercel's edge.
-Access is checked by middleware.js (site password)."""
+Protected by the site access code; results kept 5 min in the warm function instance."""
 import json, os, sys, time, traceback
 from http.server import BaseHTTPRequestHandler
 from datetime import datetime
@@ -18,8 +18,15 @@ def load(name, default):
         return default
 
 
+_CACHE = {"t": 0, "body": None}
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if not _kj.authorized(self.headers):
+            return _kj.deny(self)
+        if _CACHE["body"] and time.time() - _CACHE["t"] < 300:
+            return self.send(_CACHE["body"])
         archive = {o["id"]: o for o in load("archive.json", [])}
         err = None
         pw = os.environ.get("IMAP_PASSWORD")
@@ -42,9 +49,13 @@ class handler(BaseHTTPRequestHandler):
             "live_error": err,
             "orders": sorted(archive.values(), key=lambda o: o["time"]),
         }, ensure_ascii=False).encode("utf-8")
+        if not err:
+            _CACHE.update(t=time.time(), body=body)
+        self.send(body)
+
+    def send(self, body):
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        # fresh mail at most every 5 minutes; stale copy served while refreshing
-        self.send_header("Cache-Control", "private, no-store" if err else "public, s-maxage=300, stale-while-revalidate=600")
+        self.send_header("Cache-Control", "private, no-store")
         self.end_headers()
         self.wfile.write(body)

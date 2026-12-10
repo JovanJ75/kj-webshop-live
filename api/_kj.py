@@ -160,3 +160,27 @@ def fetch(password, days=400):
                     seen.add(o["id"]); out.append(o)
     box.logout()
     return out
+
+
+def authorized(headers):
+    """Site access code (HTTP Basic Auth, any username). SITE_PASSWORD is set in Vercel env."""
+    import base64, hmac
+    want = os.environ.get("SITE_PASSWORD") or ""
+    h = headers.get("Authorization") or ""
+    if not want or not h.startswith("Basic "):
+        return False
+    try:
+        pw = base64.b64decode(h[6:]).decode("utf-8").split(":", 1)[1]
+    except Exception:
+        return False
+    return hmac.compare_digest(pw.encode(), want.encode())
+
+
+def deny(req):
+    msg = ("SITE_PASSWORD nije podešen u Vercel podešavanjima." if not os.environ.get("SITE_PASSWORD") else "Potreban je pristupni kod.").encode("utf-8")
+    req.send_response(401)
+    req.send_header("WWW-Authenticate", 'Basic realm="Keramika Jovanovic webshop", charset="UTF-8"')
+    req.send_header("Content-Type", "text/plain; charset=utf-8")
+    req.send_header("Cache-Control", "no-store")
+    req.end_headers()
+    req.wfile.write(msg)

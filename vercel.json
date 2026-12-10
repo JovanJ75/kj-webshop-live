@@ -1,4 +1,10 @@
 {
-  "functions": { "api/data.py": { "includeFiles": "data/archive.json", "maxDuration": 30 } },
-  "headers": [{ "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, max-age=300" }] }]
+  "functions": {
+    "api/data.py": { "includeFiles": "data/archive.json", "maxDuration": 30 },
+    "api/index.py": { "includeFiles": "{index.html,kalendar.html,assets/**,data/snapshot.json,data/woo_daily.json,data/woo_orders.json}" }
+  },
+  "routes": [
+    { "src": "/api/data", "dest": "/api/data" },
+    { "src": "/(.*)", "dest": "/api/index" }
+  ]
 }
