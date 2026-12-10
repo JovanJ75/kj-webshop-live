@@ -167,7 +167,8 @@ def folders(box):
     return names or CFG["folders"]
 
 
-CANCEL_SUBJECT = "Otkazana porud"  # "[Keramika Jovanović]: Otkazana porudžbina #12345"
+# Cancellation subjects: "[Keramika Jovanović]: Porudžbina #12345 je otkazana" (also "Otkazana porudžbina #12345")
+CANCEL_RE = re.compile(r"(porud\S*\s*#\s*(\d+)\s*je\s+otkazana)|(otkazana\s+porud\S*\s*#\s*(\d+))", re.I)
 
 
 def _subject(raw):
@@ -193,16 +194,16 @@ def fetch(password, days=400, cancel_days=400):
                 if o and o["id"] not in seen and o["id"] not in CFG["exclude"]:
                     seen.add(o["id"]); out.append(o)
         # cancellation emails: only the subject line is read
-        typ, data = box.uid("SEARCH", "SINCE", csince, "SUBJECT", '"%s"' % CANCEL_SUBJECT)
+        typ, data = box.uid("SEARCH", "SINCE", csince, "OR", "SUBJECT", '"je otkazana"', "SUBJECT", '"Otkazana porud"')
         uids = data[0].split() if typ == "OK" and data and data[0] else []
         if uids:
             typ, d = box.uid("FETCH", b",".join(uids), "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
             for part in (d or []):
                 if isinstance(part, tuple):
                     subj = _subject(part[1])
-                    m = re.search(r"Otkazana porud\S*.*?#\s*(\d+)", subj, re.I)
+                    m = CANCEL_RE.search(subj)
                     if m:
-                        cancelled.add(int(m.group(1)))
+                        cancelled.add(int(m.group(2) or m.group(4)))
     box.logout()
     return [o for o in out if o["id"] not in cancelled], cancelled
 
