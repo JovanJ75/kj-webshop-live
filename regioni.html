@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regionalni pregled · Keramika Jovanović</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><g fill="#fff"><path d="M15 1l6 6-6 6-6-6z"/><path d="M8 8l6 6-6 6-6-6z"/><path d="M22 8l6 6-6 6-6-6z"/><path d="M15 15l6 6-6 6-6-6z"/></g></svg><span>КЕРАМИКА<br>ЈОВАНОВИЋ</span></div>
+  <div class="ttl"><span class="dot" id="dot"></span><div><b id="h1">Regionalni pregled</b><div class="small" id="range"></div></div></div>
+  <div><div class="clock" id="clock">--:--</div><div class="small r" id="last"></div></div>
+</header>
+<div class="bar-top">
+  <div class="seg" role="group" aria-label="Period" id="seg">
+    <button data-p="today">Danas</button><button data-p="yest">Juče</button><button data-p="d7">7 dana</button><button data-p="d14">14 dana</button><button data-p="d30">Mesec</button><button data-p="d90">Kvartal</button><button data-p="d182">6 meseci</button><button data-p="d365">Godina</button>
+  </div>
+  <nav class="tabs"><a href="/">Dashboard</a><a href="/kalendar.html">📅 Kalendar</a><a href="/regioni.html" class="on">🗺️ Regionalni pregled</a></nav>
+</div>
+<main>
+  <section class="kpis5">
+    <div class="card kpi"><div class="small">Porudžbine sa mestom</div><div class="v" id="k1">–</div><div class="small" id="k1P"></div></div>
+    <div class="card kpi"><div class="small">Pokriveni okruzi</div><div class="v" id="k2">–</div><div class="small" id="k2P"></div></div>
+    <div class="card kpi"><div class="small">Najjači okrug</div><div class="v" id="k3">–</div><div class="small" id="k3P"></div></div>
+    <div class="card kpi"><div class="small">Najjači grad</div><div class="v" id="k4">–</div><div class="small" id="k4P"></div></div>
+    <div class="card kpi"><div class="small">Van Beograda</div><div class="v" id="k5">–</div><div class="small" id="k5P"></div></div>
+  </section>
+  <section class="g2 reg">
+    <div class="card"><div class="hd"><h2>Mapa Srbije</h2><span class="small">Okruzi i gradovi po mestu isporuke · tamnije i veće = više porudžbina</span></div><div class="bd"><svg id="smap" class="smap" role="img" aria-label="Mapa prodaje po okruzima Srbije"></svg><div class="legend" id="mapL"></div></div></div>
+    <div class="card"><div class="hd"><h2>Okruzi</h2><span class="small" id="regCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Okrug</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Udeo</th><th class="r">vs pret.</th></tr></thead><tbody id="reg"></tbody></table></div></div>
+  </section>
+  <section class="card">
+    <div class="hd"><h2>Gradovi i mesta</h2><span class="small" id="cityN"></span></div>
+    <div class="scroll"><table><thead><tr><th>Mesto</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Udeo</th></tr></thead><tbody id="cityT"></tbody></table></div>
+  </section>
+</main>
+<footer><span class="small" id="src"></span><span class="small">Europe/Belgrade · poređenje sa prethodnim periodom iste dužine</span></footer>
+<div class="tip" id="tip"></div>
+<script src="/assets/core.js"></script>
+<script src="/assets/regions.js"></script>
+<script src="/assets/serbia-map.js"></script>
+<script src="/assets/regioni.js"></script>
+</body>
+</html>

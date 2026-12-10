@@ -168,7 +168,7 @@ function woo(start, end, V, N) {
     <div><span class="small">Kuponi</span><b>${cp ? '−' : ''}${nf0.format(cp)} RSD</b><span class="small">${pct(cp, g)} bruto prodaje</span></div>`;
 }
 
-const cityN = c => { c = String(c || '').replace(/\(.*?\)|\d{5}|gradska opština|opština|opstina|grad\s/gi, ' ').replace(/[\/-].*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); c = c.replace(/(^|\s)\S/g, m => m.toUpperCase()); return c === 'Beograd' || c === 'Belgrade' || c === 'Београд' ? 'Beograd' : c || '?' };
+const cityN = c => { c = String(c || '').replace(/\(.*?\)|\d{5}|gradska opština|opština|opstina|grad\s/gi, ' ').replace(/[\/-].*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); c = c.replace(/(^|\s)\S/g, m => m.toUpperCase()); return /^(beograd|belgrade|београд|beo|palilula|vo[zž]dovac|[čc]ukarica|vra[čc]ar|zvezdara|rakovica|savski venac|stari grad|novi beograd|zemun|zemun polje|senjak|banovo brdo|karaburma|bor[čc]a|altina|batajnica|kalu[đd]erica|ugrinovci|ovča|ov[čc]a|krnja[čc]a|ledine|bežanijska kosa|be[zž]anijska kosa|dedinje|mirijevo|konjarnik|ko[šs]utnjak|vi[šs]njica)$/i.test(c) ? 'Beograd' : c || '?' };
 function regions(O) {
   const D = O.filter(o => o.zip || o.city), byD = {}; let un = 0;
   D.forEach(o => { const id = R.district(o.zip, o.city); if (!id) { un++; return } const x = byD[id] = byD[id] || { n: 0, v: 0, cities: {} }; x.n++; x.v += o.total; const cn = cityN(o.city); x.cities[cn] = (x.cities[cn] || 0) + 1 });
