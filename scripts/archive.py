@@ -9,10 +9,10 @@ try:
     archive = {o["id"]: o for o in json.load(open(path, encoding="utf-8"))}
 except FileNotFoundError:
     archive = {}
-fresh = _kj.fetch(os.environ["IMAP_PASSWORD"], days=400)
+fresh, cancelled = _kj.fetch(os.environ["IMAP_PASSWORD"], days=400)
 for o in fresh:
     archive[o["id"]] = o
-for x in _kj.CFG["exclude"]:
+for x in list(_kj.CFG["exclude"]) + list(cancelled):
     archive.pop(x, None)
 data = sorted(archive.values(), key=lambda o: o["time"])
 new = json.dumps(data, ensure_ascii=False, indent=0)

@@ -48,7 +48,7 @@ window.KJ = (() => {
   const source = r => { if (!r || /^\w+:\s*$/.test(r)) return 'Nepoznato'; for (const [n, re] of SRC) if (re.test(r)) return n; return 'Ostalo (' + r.replace(/^(Izvor|Preporuka|Organski):\s*/i, '').slice(0, 24) + ')' };
   const isCard = p => /kartic/i.test(p || '');
 
-  let snapshot = [], woo = [], wooOrders = [], refById = {}, email = [], meta = {};
+  let cancelled = new Set(), snapshot = [], woo = [], wooOrders = [], refById = {}, email = [], meta = {};
   async function getJSON(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json() }
   async function loadStatic() {
     [snapshot, woo, wooOrders] = await Promise.all([getJSON('/data/snapshot.json').catch(() => []), getJSON('/data/woo_daily.json').then(j => j.rows).catch(() => []), getJSON('/data/woo_orders.json').then(j => j.rows).catch(() => [])]);
@@ -56,14 +56,14 @@ window.KJ = (() => {
   }
   async function loadLive() {
     const j = await getJSON('/api/data');
-    email = j.orders || []; meta = { updated: j.updated, updated_ms: j.updated_ms, live_error: j.live_error };
+    cancelled = new Set((j.cancelled || []).map(Number)); email = (j.orders || []).filter(o => !cancelled.has(+o.id)); meta = { updated: j.updated, updated_ms: j.updated_ms, live_error: j.live_error };
   }
   /* Orders: store snapshot before the first email day, emails from then on. */
   function orders() {
     const first = email.length ? email.map(o => o.time).sort()[0].slice(0, 10) : '9999';
-    const a = snapshot.filter(o => o.time.slice(0, 10) < first).map(o => ({ items: [], city: null, ...o }));
+    const a = snapshot.filter(o => o.time.slice(0, 10) < first && !cancelled.has(+o.id)).map(o => ({ items: [], city: null, ...o }));
     return a.concat(email.map(o => ({ ref: refById[o.id] || null, ...o, src: 'email' }))).sort((x, y) => x.time.localeCompare(y.time));
   }
-  return { TZ, VAT, esc, nf0, nf1, nf2, pct, short, dn, ds, dd, ddy, MON, WD, nowB, today, category, family, isCard, CATS, source, wooOrders: () => wooOrders,
+  return { TZ, VAT, esc, nf0, nf1, nf2, pct, short, dn, ds, dd, ddy, MON, WD, nowB, today, category, family, isCard, CATS, source, wooOrders: () => wooOrders.map(o => cancelled.has(+o.id) && o.status !== 'Otkazano' ? { ...o, status: 'Otkazano' } : o), cancelled: () => cancelled,
     loadStatic, loadLive, orders, woo: () => woo, meta: () => meta, emailStart: () => email.length ? email.map(o => o.time).sort()[0].slice(0, 10) : null };
 })();

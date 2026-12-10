@@ -142,11 +142,20 @@ def parse(msg):
 
 
 
-def fetch(password, days=400):
+CANCEL_SUBJECT = "Otkazana porud"  # "[Keramika Jovanović]: Otkazana porudžbina #12345"
+
+
+def _subject(raw):
+    return str(email.header.make_header(email.header.decode_header(email.message_from_bytes(raw).get("Subject", ""))))
+
+
+def fetch(password, days=400, cancel_days=400):
+    """Returns (orders, cancelled_ids). Cancelled orders are removed from the dashboard completely."""
     box = imaplib.IMAP4_SSL(CFG["host"], CFG["port"], ssl_context=ssl.create_default_context(), timeout=25)
     box.login(CFG["user"], password)
     since = (datetime.now(TZ) - timedelta(days=days)).strftime("%d-%b-%Y")
-    out, seen = [], set()
+    csince = (datetime.now(TZ) - timedelta(days=cancel_days)).strftime("%d-%b-%Y")
+    out, seen, cancelled = [], set(), set()
     for folder in CFG["folders"]:
         typ, _ = box.select('"%s"' % folder, readonly=True)  # read-only: never marks mail as read
         if typ != "OK":
@@ -158,8 +167,19 @@ def fetch(password, days=400):
                 o = parse(email.message_from_bytes(d[0][1]))
                 if o and o["id"] not in seen and o["id"] not in CFG["exclude"]:
                     seen.add(o["id"]); out.append(o)
+        # cancellation emails: only the subject line is read
+        typ, data = box.uid("SEARCH", "SINCE", csince, "SUBJECT", '"%s"' % CANCEL_SUBJECT)
+        uids = data[0].split() if typ == "OK" and data and data[0] else []
+        if uids:
+            typ, d = box.uid("FETCH", b",".join(uids), "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
+            for part in (d or []):
+                if isinstance(part, tuple):
+                    subj = _subject(part[1])
+                    m = re.search(r"Otkazana porud\S*.*?#\s*(\d+)", subj, re.I)
+                    if m:
+                        cancelled.add(int(m.group(1)))
     box.logout()
-    return out
+    return [o for o in out if o["id"] not in cancelled], cancelled
 
 
 LINK_KEY_SHA256 = "7cf7196631ebfc0cad0bed47ce966bee764d75e3baf8accbd5c31608c4ab22c5"  # hash of the private link key (?k=...); the key itself is not stored here

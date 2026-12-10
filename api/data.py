@@ -29,24 +29,27 @@ class handler(BaseHTTPRequestHandler):
             return self.send(_CACHE["body"])
         archive = {o["id"]: o for o in load("archive.json", [])}
         err = None
+        cancelled = set()
         pw = os.environ.get("IMAP_PASSWORD")
         if pw:
             try:
                 last = max([o["time"] for o in archive.values()] or ["2026-01-01"])
                 days = max(3, (datetime.now() - datetime.fromisoformat(last[:10])).days + 3)
-                for o in _kj.fetch(pw, days=min(days, 400)):
+                fresh, cancelled = _kj.fetch(pw, days=min(days, 400))
+                for o in fresh:
                     archive[o["id"]] = o
             except Exception as e:  # keep serving the archive if the mail server is down
                 err = f"{type(e).__name__}: {e}"[:300]
                 traceback.print_exc()
         else:
             err = "IMAP_PASSWORD nije podešen"
-        for x in _kj.CFG["exclude"]:
+        for x in list(_kj.CFG["exclude"]) + list(cancelled):
             archive.pop(x, None)
         body = json.dumps({
             "updated": datetime.now(_kj.TZ).strftime("%Y-%m-%dT%H:%M:%S"),
             "updated_ms": int(time.time() * 1000),
             "live_error": err,
+            "cancelled": sorted(cancelled),  # "Otkazana porudžbina" emails: removed everywhere on the site
             "orders": sorted(archive.values(), key=lambda o: o["time"]),
         }, ensure_ascii=False).encode("utf-8")
         if not err:
