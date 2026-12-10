@@ -142,6 +142,31 @@ def parse(msg):
 
 
 
+SKIP = re.compile(r"trash|junk|spam|sent|draft|deleted|otpad|poslat|nacrt|smeće|smece|outbox", re.I)
+
+
+def folders(box):
+    """Every folder in the mailbox except Trash/Spam/Sent/Drafts (order mail may be filed anywhere)."""
+    names = []
+    typ, data = box.list()
+    for line in (data or []):
+        if not line:
+            continue
+        line = line.decode("utf-8", "replace") if isinstance(line, bytes) else str(line)
+        if "\\Noselect" in line or "\\NoSelect" in line:
+            continue
+        m = re.match(r'\((?P<f>[^)]*)\) (?P<d>"[^"]*"|NIL) (?P<n>.+)$', line)
+        if not m:
+            continue
+        n = m.group("n").strip()
+        if n.startswith('"') and n.endswith('"'):
+            n = n[1:-1]
+        if SKIP.search(n) or any(x in m.group("f") for x in ("\\Trash", "\\Junk", "\\Sent", "\\Drafts")):
+            continue
+        names.append(n)
+    return names or CFG["folders"]
+
+
 CANCEL_SUBJECT = "Otkazana porud"  # "[Keramika Jovanović]: Otkazana porudžbina #12345"
 
 
@@ -156,7 +181,7 @@ def fetch(password, days=400, cancel_days=400):
     since = (datetime.now(TZ) - timedelta(days=days)).strftime("%d-%b-%Y")
     csince = (datetime.now(TZ) - timedelta(days=cancel_days)).strftime("%d-%b-%Y")
     out, seen, cancelled = [], set(), set()
-    for folder in CFG["folders"]:
+    for folder in folders(box):
         typ, _ = box.select('"%s"' % folder, readonly=True)  # read-only: never marks mail as read
         if typ != "OK":
             continue
