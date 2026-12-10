@@ -90,3 +90,12 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:0 28px 18px;f
 @media(max-width:1200px){.kpis5{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis6{grid-template-columns:repeat(3,minmax(0,1fr))}.woo{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.kpis,.g2{grid-template-columns:1fr}.pie{grid-template-columns:1fr}.pie svg{max-width:240px;margin:0 auto}}
 @media(max-width:600px){header,main,.bar-top,footer{padding-left:14px;padding-right:14px}.kpis5,.kpis6,.woo{grid-template-columns:repeat(2,minmax(0,1fr))}.feed{grid-template-columns:1fr}.tile{font-size:8.5px}.tile b{font-size:11px}}
+
+.smap{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.smap .dst{stroke:#0a1428;stroke-width:1.2;transition:opacity .15s}
+.smap .dst:hover{stroke:#e8b77d;stroke-width:2}
+.smap .out{fill:none;stroke:#6fb1ff;stroke-width:1.5;opacity:.55;pointer-events:none}
+.smap .city{fill:#e8b77d;fill-opacity:.85;stroke:#0a1428;stroke-width:1.2}
+.smap .city:hover{fill-opacity:1;stroke:#fff}
+.smap text{font:600 11px Inter,system-ui,sans-serif;fill:#eef2fb;paint-order:stroke;stroke:#0a1428;stroke-width:3px;pointer-events:none}
+.smap text.dl{font-weight:500;font-size:9.5px;fill:#cfe9d8;opacity:.85}

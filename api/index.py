@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import _kj  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-ALLOWED = {"index.html", "kalendar.html", "assets/core.js", "assets/dashboard.js", "assets/regions.js", "assets/style.css",
+ALLOWED = {"index.html", "kalendar.html", "assets/core.js", "assets/dashboard.js", "assets/regions.js", "assets/serbia-map.js", "assets/style.css",
            "data/snapshot.json", "data/woo_daily.json", "data/woo_orders.json"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8"}
 

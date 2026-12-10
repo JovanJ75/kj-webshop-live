@@ -169,16 +169,39 @@ function woo(start, end, V, N) {
 }
 
 const cityN = c => { c = String(c || '').replace(/\(.*?\)|\d{5}|gradska opština|opština|opstina|grad\s/gi, ' ').replace(/[\/-].*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); c = c.replace(/(^|\s)\S/g, m => m.toUpperCase()); return c === 'Beograd' || c === 'Belgrade' || c === 'Београд' ? 'Beograd' : c || '?' };
+const fold = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'dj').toLowerCase().trim();
+let TOWN = null;
+function smap(D, byD, mx, tn, tv, green) {
+  const M = window.KJMAP; if (!M) return;
+  if (!TOWN) { TOWN = {}; Object.entries(M.towns).forEach(([n, v]) => TOWN[fold(n)] = [n, ...v]) }
+  const cities = {};
+  D.forEach(o => {
+    const id = R.district(o.zip, o.city); if (!id) return;
+    let t = TOWN[fold(cityN(o.city))];
+    if (!t || t[3] !== id) { const seat = R.byId[id].seat; t = TOWN[fold(seat)] || Object.values(TOWN).find(x => x[3] === id); if (!t) return; t = [cityN(o.city) && TOWN[fold(cityN(o.city))] ? t[0] : t[0], t[1], t[2], id, true] }
+    const k = t[0]; const c = cities[k] = cities[k] || { n: 0, v: 0, x: t[1], y: t[2], id, other: {} };
+    c.n++; c.v += o.total; if (t[4]) { const nm = cityN(o.city); c.other[nm] = (c.other[nm] || 0) + 1 }
+  });
+  const cl = Object.entries(cities).sort((a, b) => b[1].n - a[1].n), cmx = cl.length ? cl[0][1].n : 1;
+  let h = '';
+  Object.entries(M.dist).forEach(([id, d]) => {
+    const x = byD[id], t = x ? Math.sqrt(x.n / mx) : 0, nm = R.byId[id].name;
+    h += `<path class="dst" d="${d}" fill="${x ? green(t) : '#16264a'}" data-tip="<b>${esc(nm)}</b><br>${x ? x.n + ' porudž. (' + pct(x.n, tn) + ') · ' + nf0.format(x.v) + ' RSD (' + pct(x.v, tv) + ')' : 'bez porudžbina'}"/>`;
+  });
+  h += `<path class="out" d="${M.outline}"/>`;
+  cl.slice().reverse().forEach(([k, c]) => {
+    const r = 3 + 15 * Math.sqrt(c.n / cmx), ot = Object.entries(c.other);
+    h += `<circle class="city" cx="${c.x}" cy="${c.y}" r="${r.toFixed(1)}" data-tip="<b>${esc(k)}</b>${ot.length ? ' i okolina' : ''} · ${esc(R.byId[c.id].name)}<br>${c.n} porudž. (${pct(c.n, tn)}) · ${nf0.format(c.v)} RSD (${pct(c.v, tv)})${ot.length ? '<br>' + ot.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, n]) => esc(a) + ' ' + n).join(', ') : ''}"/>`;
+  });
+  cl.slice(0, 8).forEach(([k, c]) => { const r = 3 + 15 * Math.sqrt(c.n / cmx); h += `<text x="${(c.x + r + 3).toFixed(1)}" y="${(c.y + 4).toFixed(1)}">${esc(k)} ${c.n}</text>` });
+  const el = $('smap'); el.setAttribute('viewBox', `0 0 ${M.W} ${M.H}`); el.innerHTML = h;
+}
 function regions(O) {
   const D = O.filter(o => o.zip || o.city), byD = {}; let un = 0;
   D.forEach(o => { const id = R.district(o.zip, o.city); if (!id) { un++; return } const x = byD[id] = byD[id] || { n: 0, v: 0, cities: {} }; x.n++; x.v += o.total; const cn = cityN(o.city); x.cities[cn] = (x.cities[cn] || 0) + 1 });
   const tn = D.length, tv = sum(D), mx = Math.max(1, ...Object.values(byD).map(x => x.n));
   const green = t => `rgb(${Math.round(196 - 170 * t)},${Math.round(240 - 150 * t)},${Math.round(200 - 150 * t)})`; // light → dark green
-  $('map').innerHTML = R.D.map(([id, name, seat, c, r]) => {
-    const x = byD[id], t = x ? Math.sqrt(x.n / mx) : 0;
-    const bg = x ? green(t) : '#14254a', ink = x && t < .45 ? '#0b2a17' : x ? '#eafff1' : '';
-    return `<div class="tile${x ? '' : ' z'}" style="left:${(c * 14.5 + 13).toFixed(1)}%;top:${(r * 11.2 + 1).toFixed(1)}%;background:${bg};${ink ? 'color:' + ink : ''}" data-tip="<b>${esc(name)}</b> (${esc(seat)})<br>${x ? x.n + ' porudž. (' + pct(x.n, tn) + ') · ' + nf0.format(x.v) + ' RSD (' + pct(x.v, tv) + ')<br>' + Object.entries(x.cities).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => esc(k) + ' ' + n).join(', ') : 'bez porudžbina'}"><b>${x ? x.n : ''}</b>${esc(seat)}</div>`;
-  }).join('');
+  smap(D, byD, mx, tn, tv, green);
   $('mapL').innerHTML = `manje <span class="grad" style="background:linear-gradient(90deg,${green(.15)},${green(1)})"></span> više`;
   const rl = Object.entries(byD).sort((a, b) => b[1].n - a[1].n || b[1].v - a[1].v);
   $('regCov').textContent = `${tn} od ${O.length} porudž. sa mestom (${pct(tn, O.length)})${un ? ' · ' + un + ' bez prepoznatog okruga' : ''}`;
