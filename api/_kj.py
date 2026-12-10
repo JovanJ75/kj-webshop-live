@@ -162,8 +162,26 @@ def fetch(password, days=400):
     return out
 
 
+LINK_KEY_SHA256 = "7cf7196631ebfc0cad0bed47ce966bee764d75e3baf8accbd5c31608c4ab22c5"  # hash of the private link key (?k=...); the key itself is not stored here
+
+
+def _key_ok(k):
+    import hashlib, hmac
+    return bool(k) and hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), LINK_KEY_SHA256)
+
+
+def cookie_key(headers):
+    for part in (headers.get("Cookie") or "").split(";"):
+        n, _, v = part.strip().partition("=")
+        if n == "kj":
+            return v
+    return ""
+
+
 def authorized(headers):
-    """Site access code (HTTP Basic Auth, any username). SITE_PASSWORD is set in Vercel env."""
+    """Access: private link key (cookie 'kj', set from ?k=...) or optional SITE_PASSWORD via Basic Auth."""
+    if _key_ok(cookie_key(headers)):
+        return True
     import base64, hmac
     want = (os.environ.get("SITE_PASSWORD") or "").strip()
     h = headers.get("Authorization") or ""
@@ -181,18 +199,23 @@ def authorized(headers):
     return hmac.compare_digest(pw.encode(), want.encode())
 
 
+def link_login(req, query_key, path):
+    """?k=KEY → remember it in a cookie for a year and reload without the key in the address bar."""
+    if not _key_ok(query_key):
+        return False
+    req.send_response(302)
+    req.send_header("Set-Cookie", f"kj={query_key}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax")
+    req.send_header("Location", path or "/")
+    req.send_header("Cache-Control", "no-store")
+    req.end_headers()
+    return True
+
+
 def deny(req):
-    if not (os.environ.get("SITE_PASSWORD") or "").strip():
-        msg = "SITE_PASSWORD nije podešen: Vercel → Settings → Environment Variables, dodaj SITE_PASSWORD, pa Deployments → Redeploy.".encode("utf-8")
-        req.send_response(503)
-        req.send_header("Content-Type", "text/plain; charset=utf-8")
-        req.send_header("Cache-Control", "no-store")
-        req.end_headers()
-        req.wfile.write(msg)
-        return
-    msg = "Potreban je pristupni kod.".encode("utf-8")
+    msg = "Pristup je moguć samo preko privatnog linka (ili šifre sajta).".encode("utf-8")
     req.send_response(401)
-    req.send_header("WWW-Authenticate", 'Basic realm="Keramika Jovanovic webshop", charset="UTF-8"')
+    if (os.environ.get("SITE_PASSWORD") or "").strip():
+        req.send_header("WWW-Authenticate", 'Basic realm="Keramika Jovanovic webshop", charset="UTF-8"')
     req.send_header("Content-Type", "text/plain; charset=utf-8")
     req.send_header("Cache-Control", "no-store")
     req.end_headers()

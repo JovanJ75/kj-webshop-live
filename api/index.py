@@ -1,7 +1,7 @@
 """Serves the dashboard pages and static data, behind the site access code."""
 import os, sys, mimetypes
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, os.path.dirname(__file__))
 import _kj  # noqa: E402
@@ -14,9 +14,13 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        u = urlparse(self.path)
+        k = (parse_qs(u.query).get("k") or [""])[0]
+        if k and _kj.link_login(self, k, u.path):
+            return
         if not _kj.authorized(self.headers):
             return _kj.deny(self)
-        p = urlparse(self.path).path.lstrip("/") or "index.html"
+        p = u.path.lstrip("/") or "index.html"
         if p not in ALLOWED:
             self.send_response(404); self.send_header("Content-Type", "text/plain; charset=utf-8"); self.end_headers()
             self.wfile.write("Nije pronađeno.".encode("utf-8")); return
