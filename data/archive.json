@@ -1,0 +1,113 @@
+[
+{
+"id": 62929,
+"time": "2026-12-09T14:47:41",
+"city": "Kamenica",
+"zip": "15222",
+"customer": "Ljiljana M.",
+"pay": "Platna kartica",
+"status": "paid",
+"shipping": 6768.0,
+"total": 37712.64,
+"note": "Kuca se nalazi u selu Sabacka Kamenica u blizini crkve, sa leve strane mosta. Ostavljam vam kontakt telefon izvodjaca radova- Zoran Rankovic [tel].",
+"items": [
+{
+"name": "Austral Ivory mat rect. 60x60",
+"sku": "UESTN188",
+"qty": 8,
+"sum": 29524.64
+},
+{
+"name": "CE 40 Vodoodbojna fug masa, jasmin 2kg",
+"sku": "BI0606755",
+"qty": 2,
+"sum": 1420.0
+}
+],
+"text": "Austral Ivory mat rect. 60x60\n(#UESTN188)\n×8 29.524,64 RSD\nCE 40 Vodoodbojna fug masa, jasmin 2kg\n(#BI0606755)\n×2 1.420,00 RSD\nSvega: 30.944,64 RSD\nDostava: Dostava 6.768,00 RSD\nUkupno: 37.712,64 RSD\nNačin plaćanja: Plaćanje platnom karticom\nKorisnička napomena\nPlaćanje je uspešno.\nPodaci o kupcu:\n15222 Kamenica\nPodaci za dostavu:\n15222 Kamenica\nČestitamo na prodaji!"
+},
+{
+"id": 62930,
+"time": "2026-12-09T15:13:09",
+"city": "Beograd",
+"zip": "11073",
+"customer": "Miloš M.",
+"pay": "Platna kartica",
+"status": "paid",
+"shipping": 1656.0,
+"total": 27759.04,
+"note": "Hitno za ponedeljak 14.12. Dogovoreno sa Tatjanom",
+"items": [
+{
+"name": "Madera Beige Vintage 33x33",
+"sku": "Z2410",
+"qty": 4,
+"sum": 8627.52
+},
+{
+"name": "Madera Beige 33x33",
+"sku": "Z000694",
+"qty": 4,
+"sum": 8627.52
+},
+{
+"name": "CM 16 Fleksibilni lepak 25kg",
+"sku": "BI0695358",
+"qty": 2,
+"sum": 3878.0
+},
+{
+"name": "Prohrom lajsna L profil 10 mm srebro sjaj",
+"sku": "PTANELST 10S",
+"qty": 2,
+"sum": 4260.0
+},
+{
+"name": "CE 40 Vodoodbojna fug masa, bahama bež 2kg",
+"sku": "BI0133403",
+"qty": 1,
+"sum": 710.0
+}
+],
+"text": "Madera Beige Vintage 33x33\n(#Z2410)\n×4 8.627,52 RSD\nMadera Beige 33x33\n(#Z000694)\n×4 8.627,52 RSD\nCM 16 Fleksibilni lepak 25kg\n(#BI0695358)\n×2 3.878,00 RSD\nProhrom lajsna L profil 10 mm srebro sjaj\n(#PTANELST 10S)\n×2 4.260,00 RSD\nCE 40 Vodoodbojna fug masa, bahama bež 2kg\n(#BI0133403)\n×1 710,00 RSD\nSvega: 26.103,04 RSD\nDostava: Dostava 1.656,00 RSD\nUkupno: 27.759,04 RSD\nNačin plaćanja: Plaćanje platnom karticom\nKorisnička napomena\nHitno za ponedeljak 14.12. Dogovoreno sa Tatjanom\nPlaćanje je uspešno.\nPodaci o kupcu:\n11073 Beograd\nPodaci za dostavu:\n11073 Beograd\nČestitamo na prodaji!"
+},
+{
+"id": 62933,
+"time": "2026-12-09T22:00:45",
+"city": "Arilje",
+"zip": "31230",
+"customer": "Anka M.",
+"pay": "Platna kartica",
+"status": "paid",
+"shipping": 1500.0,
+"total": 39996.0,
+"note": null,
+"items": [
+{
+"name": "Stella 60 - donji deo sa umivaonikom",
+"sku": "PIN009",
+"qty": 1,
+"sum": 25899.0
+},
+{
+"name": "Delta light LED ogledalo Fi 60",
+"sku": "TP048",
+"qty": 1,
+"sum": 11699.0
+},
+{
+"name": "Atmosphera dekorativno cveće u saksiji, 17cm",
+"sku": "114760",
+"qty": 1,
+"sum": 549.0
+},
+{
+"name": "Tendance čaša za četkice keramika, dijamant bela",
+"sku": "6180100",
+"qty": 1,
+"sum": 349.0
+}
+],
+"text": "Stella 60 - donji deo sa umivaonikom\n(#PIN009)\n×1 25.899,00 RSD\nDelta light LED ogledalo Fi 60\n(#TP048)\n×1 11.699,00 RSD\nAtmosphera dekorativno cveće u saksiji, 17cm\n(#114760)\n×1 549,00 RSD\nTendance čaša za četkice keramika, dijamant bela\n(#6180100)\n×1 349,00 RSD\nSvega: 38.496,00 RSD\nDostava: Dostava 1.500,00 RSD\nUkupno: 39.996,00 RSD\nNačin plaćanja: Plaćanje platnom karticom\nPlaćanje je uspešno.\nPodaci o kupcu:\n31230 Arilje\nPodaci za dostavu:\n31230 Arilje\nČestitamo na prodaji!"
+}
+]

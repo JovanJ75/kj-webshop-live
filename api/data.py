@@ -1,0 +1,50 @@
+"""GET /api/data – order emails (archive + live IMAP), cached 5 min at Vercel's edge.
+Access is checked by middleware.js (site password)."""
+import json, os, sys, time, traceback
+from http.server import BaseHTTPRequestHandler
+from datetime import datetime
+
+sys.path.insert(0, os.path.dirname(__file__))
+import _kj  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+
+
+def load(name, default):
+    try:
+        with open(os.path.join(ROOT, "data", name), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        archive = {o["id"]: o for o in load("archive.json", [])}
+        err = None
+        pw = os.environ.get("IMAP_PASSWORD")
+        if pw:
+            try:
+                last = max([o["time"] for o in archive.values()] or ["2026-01-01"])
+                days = max(3, (datetime.now() - datetime.fromisoformat(last[:10])).days + 3)
+                for o in _kj.fetch(pw, days=min(days, 400)):
+                    archive[o["id"]] = o
+            except Exception as e:  # keep serving the archive if the mail server is down
+                err = f"{type(e).__name__}: {e}"[:300]
+                traceback.print_exc()
+        else:
+            err = "IMAP_PASSWORD nije podešen"
+        for x in _kj.CFG["exclude"]:
+            archive.pop(x, None)
+        body = json.dumps({
+            "updated": datetime.now(_kj.TZ).strftime("%Y-%m-%dT%H:%M:%S"),
+            "updated_ms": int(time.time() * 1000),
+            "live_error": err,
+            "orders": sorted(archive.values(), key=lambda o: o["time"]),
+        }, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        # fresh mail at most every 5 minutes; stale copy served while refreshing
+        self.send_header("Cache-Control", "private, no-store" if err else "public, s-maxage=300, stale-while-revalidate=600")
+        self.end_headers()
+        self.wfile.write(body)

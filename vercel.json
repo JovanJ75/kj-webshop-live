@@ -1,0 +1,4 @@
+{
+  "functions": { "api/data.py": { "includeFiles": "data/archive.json", "maxDuration": 30 } },
+  "headers": [{ "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, max-age=300" }] }]
+}

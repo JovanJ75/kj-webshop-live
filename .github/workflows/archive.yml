@@ -1,0 +1,27 @@
+name: Dnevna arhiva porudžbina
+on:
+  schedule:
+    - cron: "17 2 * * *"   # every night ~03:17 Belgrade
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Read order emails
+        env:
+          IMAP_PASSWORD: ${{ secrets.IMAP_PASSWORD }}
+          IMAP_USER: ${{ vars.IMAP_USER }}
+          EXCLUDE_IDS: ${{ vars.EXCLUDE_IDS }}
+        run: python scripts/archive.py
+      - name: Save if changed
+        run: |
+          git config user.name "kj-archive-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/archive.json
+          git diff --cached --quiet || (git commit -m "Arhiva porudžbina $(date -u +%F)" && git push)
