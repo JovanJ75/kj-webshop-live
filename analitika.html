@@ -20,6 +20,11 @@
   <nav class="tabs"><a href="/">Dashboard</a><a href="/analitika.html" class="on">📊 Analitika</a><a href="/kalendar.html">📅 Kalendar</a><a href="/regioni.html">🗺️ Regionalni pregled</a></nav>
 </div>
 <main>
+  <section class="card" style="margin-top:4px">
+    <div class="hd"><h2>Kontrola sa WooCommerce izveštajem</h2><span class="small" id="wooCov"></span></div>
+    <div class="woo" id="woo"></div>
+  </section>
+
   <h2 class="sec" id="analitika">Analitika prodaje</h2>
   <section class="kpis6">
     <div class="card kpi"><div class="small">Prosečna porudžbina</div><div class="v" id="aAvg"></div><div class="small" id="aAvgP"></div></div>
@@ -41,11 +46,6 @@
     <div class="hd"><h2>Top 30 artikala</h2><span class="small">Skoro isti artikli su spojeni (npr. iste serije u više boja) · klik na red prikazuje varijante</span>
       <select id="catF" aria-label="Kategorija"><option value="">Sve kategorije</option></select></div>
     <div class="scroll"><table class="t30"><thead><tr><th>#</th><th>Artikal</th><th>Kategorija</th><th class="r">Kom</th><th class="r">Vrednost (RSD)</th><th class="r">Udeo</th><th class="r">Porudž.</th><th>Datum</th><th>Plaćanje</th></tr></thead><tbody id="top"></tbody></table></div>
-  </section>
-
-  <section class="card">
-    <div class="hd"><h2>Kontrola sa WooCommerce izveštajem</h2><span class="small" id="wooCov"></span></div>
-    <div class="woo" id="woo"></div>
   </section>
 
   <section class="g2">
