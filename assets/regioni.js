@@ -63,6 +63,13 @@ function render() {
   $('k5').textContent = nf0.format(tn - bgN); $('k5P').innerHTML = `porudž. van Beograda (<b>${pct(tn - bgN, tn)}</b>) · ${nf0.format(tv - ((A.byD.bg || {}).v || 0))} RSD (<b>${pct(tv - ((A.byD.bg || {}).v || 0), tv)}</b>)`;
   smap(A.D, A.byD, mx, tn, tv, green);
   $('mapL').innerHTML = `manje <span class="grad" style="background:linear-gradient(90deg,${green(.15)},${green(1)})"></span> više · krug = grad`;
+  if ($('tiles')) {
+    $('tiles').innerHTML = R.D.map(([id, name, seat, c, r]) => {
+      const x = A.byD[id], t = x ? Math.sqrt(x.n / mx) : 0, bg = x ? green(t) : '#14254a', ink = x && t < .45 ? '#0b2a17' : x ? '#eafff1' : '';
+      return `<div class="tile${x ? '' : ' z'}" style="left:${(c * 14.5 + 13).toFixed(1)}%;top:${(r * 11.2 + 1).toFixed(1)}%;background:${bg};${ink ? 'color:' + ink : ''}" data-tip="<b>${esc(name)}</b> (${esc(seat)})<br>${x ? x.n + ' porudž. (' + pct(x.n, tn) + ') · ' + nf0.format(x.v) + ' RSD (' + pct(x.v, tv) + ')' : 'bez porudžbina'}"><b>${x ? x.n : ''}</b>${esc(seat)}</div>`;
+    }).join('');
+    $('tilesL').innerHTML = `manje <span class="grad" style="background:linear-gradient(90deg,${green(.15)},${green(1)})"></span> više`;
+  }
   $('regCov').textContent = `${tn} porudž.${A.un ? ' · ' + A.un + ' bez prepoznatog okruga' : ''}`;
   $('reg').innerHTML = dl.length ? dl.map(([id, x], i) => { const p = B.byD[id]; return `<tr><td>${i + 1}. ${esc(R.byId[id].name)}</td><td class="r">${x.n}</td><td class="r"><b>${pct(x.n, tn)}</b></td><td class="r">${nf0.format(x.v)}</td><td class="r"><b>${pct(x.v, tv)}</b></td><td class="r">${dlt(x.n, p ? p.n : 0).replace(/nema podataka za poređenje/, 'novo')}</td></tr>` }).join('') : '<tr><td colspan="6" class="small">Nema porudžbina u ovom periodu.</td></tr>';
   $('cityT').innerHTML = cl.length ? cl.slice(0, 25).map(([k, x], i) => `<tr><td>${i + 1}. ${esc(k.split('|')[0])} <span class="small">· ${esc(R.byId[x.id].name)}</span></td><td class="r">${x.n}</td><td class="r"><b>${pct(x.n, tn)}</b></td><td class="r">${nf0.format(x.v)}</td><td class="r"><b>${pct(x.v, tv)}</b></td></tr>`).join('') : '<tr><td colspan="5" class="small">Nema porudžbina u ovom periodu.</td></tr>';

@@ -23,10 +23,11 @@ function render() {
   if (period === 'today') { P = prevAll.filter(o => +o.time.slice(11, 13) + +o.time.slice(14, 16) / 60 <= nowH); cmp = 'vs juče do ' + p.hour + ':' + p.minute }
   if (period === 'yest') cmp = 'vs prekjuče';
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === period));
-  $('h1').textContent = 'Webshop uživo · ' + label.split(' (')[0];
+  $('h1').textContent = (window.KJPAGE || 'Webshop uživo') + ' · ' + label.split(' (')[0];
   $('range').textContent = (len === 1 ? ddy(end) : ddy(start) + ' – ' + ddy(end)) + ' · Europe/Belgrade';
   const N = O.length, V = sum(O), pN = P.length, pV = sum(P);
   const shipKnown = O.filter(o => o.shipping != null), S = shipKnown.reduce((s, o) => s + o.shipping, 0), VS = sum(shipKnown);
+  if ($('kV')) {
   $('kV').innerHTML = nf2.format(V) + '<small>RSD</small>'; $('dV').innerHTML = dlt(V, pV, true) + ' ' + cmp;
   $('kN').textContent = nf0.format(N); $('dN').innerHTML = dlt(N, pN) + ' ' + cmp;
   $('kA').innerHTML = nf0.format(N ? V / N : 0) + '<small>RSD</small>'; $('dA').innerHTML = dlt(N ? V / N : 0, pN ? pV / pN : 0, true) + ' ' + cmp;
@@ -40,6 +41,7 @@ function render() {
   $('kBank').textContent = nf0.format(bV); $('kBankP').innerHTML = `<b>${pct(bV, V)}</b> vrednosti · ${B.length} porudž. (<b>${pct(B.length, N)}</b>)`;
   $('kHold').textContent = nf0.format(hV); $('kHoldP').innerHTML = `<b>${pct(hV, V)}</b> vrednosti · ${H.length} porudž. (<b>${pct(H.length, N)}</b>)`;
   $('ratio').innerHTML = V ? `<div class="c" style="width:${cV / V * 100}%">Kartica ${pct(cV, V)}</div><div class="b" style="width:${bV / V * 100}%">Račun ${pct(bV, V)}</div>` : '<div class="small">Nema porudžbina u periodu</div>';
+  }
   chart(O, prevAll, len, start, end, nowH, period === 'today');
   analytics(O, V, len, start, end);
   products(O, V);
@@ -52,6 +54,7 @@ function render() {
 }
 
 function analytics(O, V, len, start, end) {
+  if (!$('aAvg')) return;
   const N = O.length, set = (id, v, s) => { $(id).textContent = v; $(id + 'P').innerHTML = s };
   if (!N) { ['aAvg', 'aDay', 'aMax', 'aMin', 'aBest', 'aWorst'].forEach(i => set(i, '–', 'nema porudžbina')); return }
   const days = {}; O.forEach(o => { const k = o.time.slice(0, 10); days[k] = (days[k] || 0) + o.total });
@@ -69,6 +72,7 @@ function analytics(O, V, len, start, end) {
 function median(a) { a = [...a].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 }
 
 function chart(O, prev, len, start, end, nowH, isToday) {
+  if (!$('ch')) return;
   const Bk = [], G = []; let showLbl, nowX = null;
   if (len === 1) {
     $('chT').textContent = 'Tok dana · vrednost po satu'; $('ghL').textContent = isToday ? 'juče' : 'prekjuče';
@@ -107,6 +111,7 @@ function chart(O, prev, len, start, end, nowH, isToday) {
 
 const PAL = ['#e8b77d', '#6fb1ff', '#4fd18b', '#c792ea', '#ff9e6b', '#5fd4d0', '#f2d06b', '#ff7d9c', '#9fb3ff', '#8bd17c'];
 function products(O, V) {
+  if (!$('cat')) return;
   const D = O.filter(o => o.src === 'email'), cov = `artikli poznati za ${D.length} od ${O.length} porudž. (${pct(D.length, O.length)}) · iz mejlova`;
   $('catCov').textContent = cov;
   const items = D.flatMap(o => (o.items || []).map(i => ({ ...i, o })));
@@ -155,6 +160,7 @@ function products(O, V) {
 }
 
 function woo(start, end, V, N) {
+  if (!$('woo')) return;
   const rows = K.woo().filter(r => { const d = dn(r.d); return d >= start && d <= end });
   if (!rows.length) { $('wooCov').textContent = 'Woo izveštaj pokriva 01.01.–10.12.2026.'; $('woo').innerHTML = '<div style="grid-column:1/-1" class="small">Izabrani period je van Woo izveštaja.</div>'; return }
   const s = k => rows.reduce((a, r) => a + r[k], 0), wN = s('n'), wT = s('total'), g = s('gross'), ref = s('refunds'), cp = s('coupons');
@@ -170,6 +176,7 @@ function woo(start, end, V, N) {
 
 const cityN = c => { c = String(c || '').replace(/\(.*?\)|\d{5}|gradska opština|opština|opstina|grad\s/gi, ' ').replace(/[\/-].*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); c = c.replace(/(^|\s)\S/g, m => m.toUpperCase()); return /^(beograd|belgrade|београд|beo|palilula|vo[zž]dovac|[čc]ukarica|vra[čc]ar|zvezdara|rakovica|savski venac|stari grad|novi beograd|zemun|zemun polje|senjak|banovo brdo|karaburma|bor[čc]a|altina|batajnica|kalu[đd]erica|ugrinovci|ovča|ov[čc]a|krnja[čc]a|ledine|bežanijska kosa|be[zž]anijska kosa|dedinje|mirijevo|konjarnik|ko[šs]utnjak|vi[šs]njica)$/i.test(c) ? 'Beograd' : c || '?' };
 function regions(O) {
+  if (!$('map')) return;
   const D = O.filter(o => o.zip || o.city), byD = {}; let un = 0;
   D.forEach(o => { const id = R.district(o.zip, o.city); if (!id) { un++; return } const x = byD[id] = byD[id] || { n: 0, v: 0, cities: {} }; x.n++; x.v += o.total; const cn = cityN(o.city); x.cities[cn] = (x.cities[cn] || 0) + 1 });
   const tn = D.length, tv = sum(D), mx = Math.max(1, ...Object.values(byD).map(x => x.n));
@@ -187,6 +194,7 @@ function regions(O) {
 
 const bar2 = (v, m) => `<span class="bar2"><span style="width:${(v / (m || 1) * 100).toFixed(1)}%"></span></span>`;
 function sources(O) {
+  if (!$('srcT')) return;
   const by = {}; let kn = 0;
   O.forEach(o => { if (!o.ref && o.src === 'email') return; kn++; const k = K.source(o.ref).startsWith('Ostalo') ? 'Ostali sajtovi / preporuke' : K.source(o.ref); const x = by[k] = by[k] || { n: 0, v: 0 }; x.n++; x.v += o.total });
   const tv = Object.values(by).reduce((s, x) => s + x.v, 0), l = Object.entries(by).sort((a, b) => b[1].v - a[1].v), mx = l.length ? l[0][1].v : 1;
@@ -195,6 +203,7 @@ function sources(O) {
 }
 const STC = { 'Gotovo': 'up', 'Obrada': 'up', 'U obradi': 'up', 'Dostavlja se': 'up', 'Zadržano': '', 'Otkazano': 'n', 'Neuspešno': 'n', 'Vraćena': 'n' };
 function statuses(start, end) {
+  if (!$('stT')) return;
   const W = K.wooOrders().filter(o => { const d = dn(o.d); return d >= start && d <= end && o.id !== 62926 });
   if (!W.length) { $('stCov').textContent = 'Woo lista pokriva 01.09.2025.–09.12.2026.'; $('stT').innerHTML = '<tr><td colspan="6" class="small">Nema Woo porudžbina u ovom periodu (lista se ažurira ručnim izvozom).</td></tr>'; return }
   const by = {}; W.forEach(o => { const x = by[o.status] = by[o.status] || { n: 0, v: 0 }; x.n++; x.v += o.total || 0 });
@@ -205,6 +214,7 @@ function statuses(start, end) {
 }
 
 function feed(O, len) {
+  if (!$('feed')) return;
   const s = [...O].sort((a, b) => b.time.localeCompare(a.time));
   $('feedN').textContent = O.length + ' porudž.' + (O.length > 60 ? ' · prikazano 60 najnovijih' : '');
   $('feed').innerHTML = s.length ? s.slice(0, 60).map(o => `<div class="ord${!first && !seen.has(o.id) ? ' new' : ''}${open.has(o.id) ? ' open' : ''}" data-id="${esc(o.id)}" tabindex="0"><div class="top"><span><b>${o.id > 0 ? '#' + esc(o.id) : 'Porudžbina'}</b> <span class="small">${len > 1 ? dd(day(o)) + ' ' : ''}${o.notime ? '' : o.time.slice(11, 16)}${o.city ? ' · ' + esc(o.city) : ''}</span><span class="tag">${esc(payL(o.pay))}</span>${o.status === 'on-hold' ? '<span class="tag">čeka uplatu</span>' : ''}${o.src !== 'email' ? '<span class="tag">bez artikala</span>' : ''}</span><span class="amt">${nf2.format(o.total)}</span></div>
@@ -222,15 +232,15 @@ function footer() {
     `Mejlovi proveravani u ${m.updated ? m.updated.slice(11, 16) : '–'} (osvežava se na 5 min) · porudžbine pre ${K.emailStart() ? ddy(dn(K.emailStart())) : '–'} su iz Woo liste i snimka (mesto i izvor da, artikli ne)`;
 }
 
-$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; period = b.dataset.p; try { localStorage.setItem('kjPeriod', period) } catch (er) { } history.replaceState(null, '', '#' + period); render() });
-$('pieMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pieMode = b.dataset.m; document.querySelectorAll('#pieMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); render() });
-$('catF').addEventListener('change', e => { catFilter = e.target.value; render() });
-$('top').addEventListener('click', e => { const r = e.target.closest('tr.fam'); if (!r) return; const k = r.dataset.k; openFam.has(k) ? openFam.delete(k) : openFam.add(k); render() });
-$('feed').addEventListener('click', e => { const o = e.target.closest('.ord'); if (!o) return; const id = o.dataset.id; o.classList.toggle('open'); o.classList.contains('open') ? open.add(id) : open.delete(id) });
+$('seg') && $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; period = b.dataset.p; try { localStorage.setItem('kjPeriod', period) } catch (er) { } history.replaceState(null, '', '#' + period); render() });
+$('pieMode') && $('pieMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pieMode = b.dataset.m; document.querySelectorAll('#pieMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); render() });
+$('catF') && $('catF').addEventListener('change', e => { catFilter = e.target.value; render() });
+$('top') && $('top').addEventListener('click', e => { const r = e.target.closest('tr.fam'); if (!r) return; const k = r.dataset.k; openFam.has(k) ? openFam.delete(k) : openFam.add(k); render() });
+$('feed') && $('feed').addEventListener('click', e => { const o = e.target.closest('.ord'); if (!o) return; const id = o.dataset.id; o.classList.toggle('open'); o.classList.contains('open') ? open.add(id) : open.delete(id) });
 const pieWrap = document.querySelector('.pie');
-const hl = i => { pieWrap.classList.toggle('hl', i != null); document.querySelectorAll('#pie [data-i],#pieL [data-i]').forEach(x => x.classList.toggle('on', x.dataset.i === i)) };
-pieWrap.addEventListener('mouseover', e => { const t = e.target.closest('[data-i]'); hl(t ? t.dataset.i : null) });
-pieWrap.addEventListener('mouseleave', () => hl(null));
+const hl = i => { if (!pieWrap) return; pieWrap.classList.toggle('hl', i != null); document.querySelectorAll('#pie [data-i],#pieL [data-i]').forEach(x => x.classList.toggle('on', x.dataset.i === i)) };
+pieWrap && pieWrap.addEventListener('mouseover', e => { const t = e.target.closest('[data-i]'); hl(t ? t.dataset.i : null) });
+pieWrap && pieWrap.addEventListener('mouseleave', () => hl(null));
 addEventListener('resize', () => ALL.length && render());
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in PER) { period = h; render() } });
 setInterval(() => { const p = K.nowB(); $('clock').textContent = p.hour + ':' + p.minute + ':' + p.second }, 1000);

@@ -1,0 +1,31 @@
+name: Sync WooCommerce liste i izveštaja
+# Automates the Woo order list (traffic source + statuses) and the daily revenue
+# report, replacing the manual export. Runs only once the read-only WooCommerce
+# REST API key is added as repo secrets WC_KEY and WC_SECRET.
+# Turn the nightly run on by uncommenting the schedule below.
+on:
+  # schedule: [{cron: "32 2 * * *"}]   # 02:32 UTC nightly – enable after WC_KEY/WC_SECRET are set
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Sync from WooCommerce
+        env:
+          WC_URL: ${{ vars.WC_URL }}
+          WC_KEY: ${{ secrets.WC_KEY }}
+          WC_SECRET: ${{ secrets.WC_SECRET }}
+          EXCLUDE_IDS: ${{ vars.EXCLUDE_IDS }}
+        run: python scripts/woo_sync.py
+      - name: Save if changed
+        run: |
+          git config user.name "kj-woo-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/woo_orders.json data/woo_daily.json
+          git diff --cached --quiet || (git commit -m "Woo sinhronizacija $(date -u +%F)" && git push)

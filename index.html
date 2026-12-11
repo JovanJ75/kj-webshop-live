@@ -17,9 +17,9 @@
   <div class="seg" role="group" aria-label="Period" id="seg">
     <button data-p="today">Danas</button><button data-p="yest">Juče</button><button data-p="d7">7 dana</button><button data-p="d14">14 dana</button><button data-p="d30">Mesec</button><button data-p="d90">Kvartal</button><button data-p="d182">6 meseci</button><button data-p="d365">Godina</button>
   </div>
-  <nav class="tabs"><a href="#pocetak" class="on">Dashboard</a><a href="#analitika">Analitika</a><a href="#regioni">Prodaja po regionima</a><a href="/kalendar.html">📅 Kalendar</a><a href="/regioni.html">🗺️ Regionalni pregled</a></nav>
+  <nav class="tabs"><a href="/" class="on">Dashboard</a><a href="/analitika.html">📊 Analitika</a><a href="/kalendar.html">📅 Kalendar</a><a href="/regioni.html">🗺️ Regionalni pregled</a></nav>
 </div>
-<main id="pocetak">
+<main>
   <section class="kpis">
     <div class="card kpi"><div class="small">Vrednost porudžbina (sa dostavom)</div><div class="v" id="kV"></div><div class="small" id="dV"></div></div>
     <div class="card kpi"><div class="small">Broj porudžbina</div><div class="v" id="kN"></div><div class="small" id="dN"></div></div>
@@ -39,48 +39,6 @@
     <div class="bd"><div class="ch" id="ch"></div></div>
   </section>
 
-  <h2 class="sec" id="analitika">Analitika prodaje</h2>
-  <section class="kpis6">
-    <div class="card kpi"><div class="small">Prosečna porudžbina</div><div class="v" id="aAvg"></div><div class="small" id="aAvgP"></div></div>
-    <div class="card kpi"><div class="small">Prosečna dnevna prodaja</div><div class="v" id="aDay"></div><div class="small" id="aDayP"></div></div>
-    <div class="card kpi"><div class="small">Najveća porudžbina</div><div class="v" id="aMax"></div><div class="small" id="aMaxP"></div></div>
-    <div class="card kpi"><div class="small">Najmanja porudžbina</div><div class="v" id="aMin"></div><div class="small" id="aMinP"></div></div>
-    <div class="card kpi"><div class="small">Najbolji dan</div><div class="v" id="aBest"></div><div class="small" id="aBestP"></div></div>
-    <div class="card kpi"><div class="small">Najslabiji dan (sa prodajom)</div><div class="v" id="aWorst"></div><div class="small" id="aWorstP"></div></div>
-  </section>
-
-  <section class="g2">
-    <div class="card"><div class="hd"><h2>Kategorije</h2><span class="small" id="catCov"></span></div>
-      <div class="scroll"><table><thead><tr><th>Kategorija</th><th class="r">Porudž.</th><th class="r">Kom</th><th class="r">Vrednost</th><th class="r">Udeo</th><th></th></tr></thead><tbody id="cat"></tbody></table></div></div>
-    <div class="card"><div class="hd"><h2>Top 10 artikala</h2><div class="mini seg" id="pieMode"><button data-m="v" aria-pressed="true">Vrednost</button><button data-m="q">Količina</button></div></div>
-      <div class="bd pie"><svg id="pie" viewBox="0 0 220 220" role="img" aria-label="Top 10 artikala"></svg><div id="pieL" class="pieL"></div></div></div>
-  </section>
-
-  <section class="card">
-    <div class="hd"><h2>Top 30 artikala</h2><span class="small">Skoro isti artikli su spojeni (npr. iste serije u više boja) · klik na red prikazuje varijante</span>
-      <select id="catF" aria-label="Kategorija"><option value="">Sve kategorije</option></select></div>
-    <div class="scroll"><table class="t30"><thead><tr><th>#</th><th>Artikal</th><th>Kategorija</th><th class="r">Kom</th><th class="r">Vrednost (RSD)</th><th class="r">Udeo</th><th class="r">Porudž.</th><th>Datum</th><th>Plaćanje</th></tr></thead><tbody id="top"></tbody></table></div>
-  </section>
-
-  <section class="card">
-    <div class="hd"><h2>Kontrola sa WooCommerce izveštajem</h2><span class="small" id="wooCov"></span></div>
-    <div class="woo" id="woo"></div>
-  </section>
-
-  <section class="g2">
-    <div class="card"><div class="hd"><h2>Izvori saobraćaja</h2><span class="small" id="srcCov"></span></div>
-      <div class="scroll"><table><thead><tr><th>Izvor</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Udeo</th><th></th></tr></thead><tbody id="srcT"></tbody></table></div></div>
-    <div class="card"><div class="hd"><h2>Statusi porudžbina</h2><span class="small" id="stCov"></span></div>
-      <div class="scroll"><table><thead><tr><th>Status</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Udeo</th><th></th></tr></thead><tbody id="stT"></tbody></table></div></div>
-  </section>
-
-  <h2 class="sec" id="regioni">Prodaja po regionima</h2>
-  <section class="g2 reg">
-    <div class="card"><div class="hd"><h2>Odakle dolaze kupci</h2><span class="small">Okruzi po mestu isporuke · tamnije = više porudžbina</span></div><div class="bd"><div id="map" class="map"></div><div class="legend" id="mapL"></div></div></div>
-    <div class="card"><div class="hd"><h2>Regioni</h2><span class="small" id="regCov"></span></div>
-      <div class="scroll"><table><thead><tr><th>Okrug</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Udeo</th></tr></thead><tbody id="reg"></tbody></table></div></div>
-  </section>
-
   <section class="card">
     <div class="hd"><h2>Porudžbine u periodu</h2><span class="small" id="feedN"></span></div>
     <div class="bd feed" id="feed"></div>
@@ -88,6 +46,7 @@
 </main>
 <footer><span class="small" id="src"></span><span class="small">Europe/Belgrade · PDV 20% · poređenje sa prethodnim periodom iste dužine</span></footer>
 <div class="tip" id="tip"></div>
+<script>window.KJPAGE = 'Webshop uživo';</script>
 <script src="/assets/core.js"></script>
 <script src="/assets/regions.js"></script>
 <script src="/assets/dashboard.js"></script>
