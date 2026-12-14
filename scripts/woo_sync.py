@@ -78,8 +78,18 @@ def api(path, params):
         # also send the key as Basic auth, which HTTPS stores often require:
         "Authorization": "Basic " + base64.b64encode(f"{KEY}:{SECRET}".encode()).decode(),
     })
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return json.load(r), r.headers
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return json.load(r), r.headers
+        except urllib.error.HTTPError as e:
+            body = e.read(300).decode("utf-8", "replace")
+            server = e.headers.get("Server", "")
+            print(f"HTTP {e.code} on {path} (server={server}, cf-ray={e.headers.get('cf-ray','')}): {body!r}", file=sys.stderr)
+            if e.code in (429, 403, 502, 503) and attempt < 2:
+                time.sleep(20 * (attempt + 1))
+                continue
+            raise
 
 
 def paged(path, params, cap=100):
