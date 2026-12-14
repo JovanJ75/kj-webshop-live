@@ -27,5 +27,5 @@ jobs:
         run: |
           git config user.name "kj-woo-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/woo_orders.json data/woo_daily.json
+          git add data/woo_orders.json data/woo_daily.json data/woo_detail.json data/woo_products.json
           git diff --cached --quiet || (git commit -m "Woo sinhronizacija $(date -u +%F)" && git push)

@@ -8,7 +8,8 @@ import _kj  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 ALLOWED = {"index.html", "analitika.html", "kalendar.html", "regioni.html", "assets/regioni.js", "assets/serbia-map.js", "assets/core.js", "assets/dashboard.js", "assets/regions.js", "assets/style.css",
-           "data/snapshot.json", "data/woo_daily.json", "data/woo_orders.json"}
+           "data/snapshot.json", "data/woo_daily.json", "data/woo_orders.json", "data/woo_detail.json", "data/woo_products.json",
+           "detalji.html", "assets/detalji.js"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8"}
 
 

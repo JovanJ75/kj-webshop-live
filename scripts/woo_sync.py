@@ -3,6 +3,9 @@
 Writes, in the exact shapes the site already reads:
   data/woo_orders.json  {"source", "rows":[{id,d,status,total,zip,city,src,pay}]}
   data/woo_daily.json   {"source", "rows":[{d,n,gross,refunds,coupons,net,ship,total}]}
+  data/woo_detail.json  {"source", "rows":[{id,d,status,total,items:[{n,sku,q,t,pid}],ref,cpn:[codes],
+                         disc,cust,shipm,ship,paid,done}]}   (page "Detalji")
+  data/woo_products.json {"source", "rows":[{id,n,sku,st,q,ts,cat:[..],p}]}  (stock for "Detalji")
 
 Needs a READ-ONLY WooCommerce REST API key:
   WooCommerce → Settings → Advanced → REST API → Add key (Permissions: Read).
@@ -12,7 +15,7 @@ touching the files, so the manually-exported data keeps working.
 
 Run by .github/workflows/woo-sync.yml (nightly + manual). Pure stdlib.
 """
-import base64, json, os, sys, time, urllib.parse, urllib.request
+import base64, hashlib, json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -108,8 +111,52 @@ def paged(path, params, cap=100):
     return out
 
 
-def sync_orders(after_iso):
+def cust_key(o):
+    """Anonymous customer key: the account id, else a short hash of the billing e-mail (no e-mail is stored)."""
+    cid = int(o.get("customer_id") or 0)
+    if cid:
+        return "u" + str(cid)
+    em = ((o.get("billing") or {}).get("email") or "").strip().lower()
+    return "e" + hashlib.sha1(em.encode()).hexdigest()[:12] if em else ""
+
+
+def detail_row(o, oid, created):
+    items = []
+    for li in o.get("line_items") or []:
+        items.append({
+            "n": (li.get("name") or "").strip(), "sku": (li.get("sku") or "").strip(),
+            "q": int(li.get("quantity") or 0), "t": round(float(li.get("total") or 0) + float(li.get("total_tax") or 0), 2),
+            "pid": int(li.get("product_id") or 0),
+        })
+    refunds = sum(abs(float(r.get("total") or 0)) for r in (o.get("refunds") or []))
+    coupons = [str(c.get("code") or "").strip() for c in (o.get("coupon_lines") or []) if c.get("code")]
+    shipm = ", ".join((sl.get("method_title") or "").strip() for sl in (o.get("shipping_lines") or []) if sl.get("method_title"))
+    return {
+        "id": oid, "d": created, "status": label_status(o.get("status")),
+        "total": round(float(o.get("total") or 0), 2), "items": items,
+        "ref": round(refunds, 2), "cpn": coupons,
+        "disc": round(float(o.get("discount_total") or 0) + float(o.get("discount_tax") or 0), 2),
+        "cust": cust_key(o), "shipm": shipm, "ship": round(float(o.get("shipping_total") or 0) + float(o.get("shipping_tax") or 0), 2),
+        "created": (o.get("date_created") or "")[:16], "paid": (o.get("date_paid") or "")[:16] if o.get("date_paid") else "",
+        "done": (o.get("date_completed") or "")[:16] if o.get("date_completed") else "",
+    }
+
+
+def sync_products():
+    """Published products with stock, for the "Zalihe" section."""
     rows = []
+    for p in paged("/wp-json/wc/v3/products", {"status": "publish", "orderby": "id", "order": "asc"}):
+        rows.append({
+            "id": int(p.get("id") or 0), "n": (p.get("name") or "").strip(), "sku": (p.get("sku") or "").strip(),
+            "st": p.get("stock_status") or "", "q": p.get("stock_quantity") if p.get("manage_stock") else None,
+            "ts": int(p.get("total_sales") or 0), "cat": [c.get("name") for c in (p.get("categories") or []) if c.get("name")],
+            "p": round(float(p.get("price") or 0), 2), "type": p.get("type") or "",
+        })
+    return rows
+
+
+def sync_orders(after_iso):
+    rows, detail = [], []
     for o in paged("/wp-json/wc/v3/orders", {
         "after": after_iso, "orderby": "date", "order": "desc",
         "status": "any",
@@ -118,6 +165,7 @@ def sync_orders(after_iso):
         if oid in EXCLUDE:
             continue
         created = (o.get("date_created") or o.get("date_created_gmt") or "")[:10]
+        detail.append(detail_row(o, oid, created))
         ship = o.get("shipping") or {}
         bill = o.get("billing") or {}
         rows.append({
@@ -131,7 +179,8 @@ def sync_orders(after_iso):
             "pay": pay_label(o.get("payment_method_title"), o.get("payment_method")),
         })
     rows.sort(key=lambda r: (r["d"], r["id"]), reverse=True)
-    return rows
+    detail.sort(key=lambda r: (r["d"], r["id"]), reverse=True)
+    return rows, detail
 
 
 def sync_daily(after_date, before_date):
@@ -202,11 +251,14 @@ def main():
     stamp = now.strftime("%d.%m.%Y %H:%M")
     changed = []
     try:
-        orders = sync_orders(after.strftime("%Y-%m-%dT%H:%M:%S"))
+        orders, detail = sync_orders(after.strftime("%Y-%m-%dT%H:%M:%S"))
         orders = merge(read_rows("woo_orders.json"), orders, "id") if orders else orders
         if orders and write("woo_orders.json", {"source": f"WooCommerce API (auto {stamp})", "rows": orders}):
             changed.append(f"woo_orders.json ({len(orders)})")
-        print(f"orders: {len(orders)}")
+        detail = merge(read_rows("woo_detail.json"), detail, "id") if detail else detail
+        if detail and write("woo_detail.json", {"source": f"WooCommerce API (auto {stamp})", "rows": detail}):
+            changed.append(f"woo_detail.json ({len(detail)})")
+        print(f"orders: {len(orders)}, detail: {len(detail)}")
     except Exception as e:
         print(f"orders sync failed: {type(e).__name__}: {e}", file=sys.stderr)
     try:
@@ -217,6 +269,13 @@ def main():
         print(f"daily rows: {len(daily)}")
     except Exception as e:
         print(f"revenue sync failed: {type(e).__name__}: {e}", file=sys.stderr)
+    try:
+        products = sync_products()
+        if products and write("woo_products.json", {"source": f"WooCommerce API (auto {stamp})", "rows": products}):
+            changed.append(f"woo_products.json ({len(products)})")
+        print(f"products: {len(products)}")
+    except Exception as e:
+        print(f"products sync failed: {type(e).__name__}: {e}", file=sys.stderr)
     print("changed: " + (", ".join(changed) if changed else "nothing"))
     return 0
 
