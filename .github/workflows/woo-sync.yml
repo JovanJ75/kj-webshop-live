@@ -2,9 +2,9 @@ name: Sync WooCommerce liste i izveštaja
 # Automates the Woo order list (traffic source + statuses) and the daily revenue
 # report, replacing the manual export. Runs only once the read-only WooCommerce
 # REST API key is added as repo secrets WC_KEY and WC_SECRET.
-# Turn the nightly run on by uncommenting the schedule below.
+# Without the secrets the script exits 0 and changes nothing.
 on:
-  # schedule: [{cron: "32 2 * * *"}]   # 02:32 UTC nightly – enable after WC_KEY/WC_SECRET are set
+  schedule: [{cron: "32 2 * * *"}]   # 02:32 UTC (03:32 Beograd) svake noći; radi tek kad postoje secrets WC_KEY/WC_SECRET
   workflow_dispatch: {}
 permissions:
   contents: write
