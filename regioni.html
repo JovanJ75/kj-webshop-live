@@ -14,8 +14,13 @@
   <div><div class="clock" id="clock">--:--</div><div class="small r" id="last"></div></div>
 </header>
 <div class="bar-top">
-  <div class="seg" role="group" aria-label="Period" id="seg">
-    <button data-p="today">Danas</button><button data-p="yest">Juče</button><button data-p="d7">7 dana</button><button data-p="d14">14 dana</button><button data-p="d30">Mesec</button><button data-p="d90">Kvartal</button><button data-p="d182">6 meseci</button><button data-p="d365">Godina</button>
+  <div class="pbox">
+    <div class="pline">
+      <div class="seg" role="group" aria-label="Period" id="seg">
+        <button data-p="today">Danas</button><button data-p="yest">Juče</button><button data-p="d7">7 dana</button><button data-p="d14">14 dana</button><button data-p="d30">Mesec</button><button data-p="d90">Kvartal</button><button data-p="d182">6 meseci</button><button data-p="d365">Godina</button><button data-p="custom">Prilagođeno</button>
+      </div>
+    </div>
+    <div class="crow" id="crow" hidden><input type="date" id="cf" aria-label="Od"><span class="small">–</span><input type="date" id="ct" aria-label="Do"><button class="go" id="cgo">Primeni</button><span class="lim" id="clim"></span></div>
   </div>
   <nav class="tabs"><a href="/">Dashboard</a><a href="/analitika.html">📊 Analitika</a><a href="/kalendar.html">📅 Kalendar</a><a href="/regioni.html" class="on">🗺️ Regionalni pregled</a></nav>
 </div>

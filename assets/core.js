@@ -64,6 +64,21 @@ window.KJ = (() => {
     const a = snapshot.filter(o => o.time.slice(0, 10) < first && !cancelled.has(+o.id)).map(o => ({ items: [], city: null, ...o }));
     return a.concat(email.map(o => ({ ref: refById[o.id] || null, ...o, src: 'email' }))).sort((x, y) => x.time.localeCompare(y.time));
   }
+  /* Periods shared by every page. A key is a preset id or a custom range 'c:YYYY-MM-DD:YYYY-MM-DD'. */
+  const PER = { today: ['Danas', 1], yest: ['Juče', 1], d7: ['7 dana', 7], d14: ['14 dana', 14], d30: ['Mesec (30 dana)', 30], d90: ['Kvartal (90 dana)', 90], d182: ['6 meseci', 182], d365: ['Godina (365 dana)', 365] };
+  const CUSTOM_RE = /^c:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/;
+  const isPeriod = k => !!k && (k in PER || CUSTOM_RE.test(k));
+  const customKey = (a, b) => 'c:' + a + ':' + b;
+  /* -> {key,label,start,end,len,custom}; T = today's day number. A custom end never passes today. */
+  function resolvePeriod(key, T) {
+    const m = CUSTOM_RE.exec(key || '');
+    if (m) { let s = dn(m[1]), e = dn(m[2]); if (e < s) [s, e] = [e, s]; e = Math.min(e, T); if (s > e) s = e; return { key, label: 'Prilagođeno', start: s, end: e, len: e - s + 1, custom: true } }
+    const p = key in PER ? key : 'today', [label, len] = PER[p], end = p === 'yest' ? T - 1 : T;
+    return { key: p, label, start: end - len + 1, end, len, custom: false };
+  }
+  /* Earliest recorded order across every source – the lower bound of the custom picker; grows with the data. */
+  const firstDate = () => { const a = [...snapshot.map(o => o.time.slice(0, 10)), ...email.map(o => o.time.slice(0, 10)), ...wooOrders.map(o => o.d)].filter(Boolean); return a.length ? a.reduce((m, x) => x < m ? x : m) : today() };
   return { TZ, VAT, esc, nf0, nf1, nf2, pct, short, dn, ds, dd, ddy, MON, WD, nowB, today, category, family, isCard, CATS, source, wooOrders: () => wooOrders.map(o => cancelled.has(+o.id) && o.status !== 'Otkazano' ? { ...o, status: 'Otkazano' } : o), cancelled: () => cancelled,
-    loadStatic, loadLive, orders, woo: () => woo, meta: () => meta, emailStart: () => email.length ? email.map(o => o.time).sort()[0].slice(0, 10) : null };
+    loadStatic, loadLive, orders, woo: () => woo, meta: () => meta, emailStart: () => email.length ? email.map(o => o.time).sort()[0].slice(0, 10) : null,
+    PER, isPeriod, customKey, resolvePeriod, firstDate };
 })();

@@ -1,9 +1,9 @@
 {
 const K = window.KJ, R = window.KJREG;
-const { esc, nf0, nf1, pct, dn, ddy } = K;
+const { esc, nf0, nf1, pct, dn, ds, ddy } = K;
 const $ = id => document.getElementById(id);
-const PER = { today: ['Danas', 1], yest: ['Juče', 1], d7: ['7 dana', 7], d14: ['14 dana', 14], d30: ['Mesec (30 dana)', 30], d90: ['Kvartal (90 dana)', 90], d182: ['6 meseci', 182], d365: ['Godina (365 dana)', 365] };
-let period = location.hash.slice(1); if (!(period in PER)) { try { period = localStorage.getItem('kjPeriod') } catch (e) { } } if (!(period in PER)) period = 'd30';
+const ls = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+let period = decodeURIComponent(location.hash.slice(1)).split('|')[0]; if (!K.isPeriod(period)) period = K.isPeriod(ls('kjPeriod')) ? ls('kjPeriod') : 'd30';
 let ALL = [];
 const sum = a => a.reduce((s, o) => s + o.total, 0);
 const day = o => dn(o.time.slice(0, 10));
@@ -46,10 +46,12 @@ function agg(O) {
   return { D, byD, byC, un };
 }
 function render() {
-  const T = dn(K.today()), [label, len] = PER[period], end = period === 'yest' ? T - 1 : T, start = end - len + 1;
+  const T = dn(K.today()), PA = K.resolvePeriod(period, T), { label, len, start, end } = PA;
   const inR = (o, a, b) => { const d = day(o); return d >= a && d <= b };
   const O = ALL.filter(o => inR(o, start, end)), P = ALL.filter(o => inR(o, start - len, start - 1));
-  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === period));
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === (PA.custom ? 'custom' : PA.key)));
+  const first = K.firstDate(); ['cf', 'ct'].forEach(i => { $(i).min = first; $(i).max = K.today() }); $('clim').textContent = 'dostupno ' + ddy(dn(first)) + ' – ' + ddy(T);
+  $('crow').hidden = !PA.custom; if (PA.custom) { $('cf').value = ds(PA.start); $('ct').value = ds(PA.end) }
   $('h1').textContent = 'Regionalni pregled · ' + label.split(' (')[0];
   $('range').textContent = (len === 1 ? ddy(end) : ddy(start) + ' – ' + ddy(end)) + ' · vs prethodnih ' + (len === 1 ? 'dan' : len + ' dana');
   const A = agg(O), B = agg(P), tn = A.D.length - A.un, tv = sum(A.D), mx = Math.max(1, ...Object.values(A.byD).map(x => x.n));
@@ -76,7 +78,13 @@ function render() {
   $('cityN').textContent = cl.length + ' mesta' + (cl.length > 25 ? ' · prikazano 25' : '');
   const m = K.meta(); $('src').innerHTML = (m.live_error ? '<span class="stale">⚠ Mejl trenutno nije dostupan – prikazana je arhiva.</span> ' : '') + `Mesto isporuke iz Woo liste i mejlova · osvežava se na 5 min · granice okruga su približne`;
 }
-$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; period = b.dataset.p; try { localStorage.setItem('kjPeriod', period) } catch (er) { } history.replaceState(null, '', '#' + period); render() });
+const go = () => { try { localStorage.setItem('kjPeriod', period) } catch (er) { } history.replaceState(null, '', '#' + period); render() };
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p === 'custom') { $('crow').hidden = false; document.querySelectorAll('#seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('cf').focus(); return }
+  period = b.dataset.p; go();
+});
+$('cgo').addEventListener('click', () => { const a = $('cf').value, b = $('ct').value; if (!a || !b) return; period = K.customKey(a <= b ? a : b, a <= b ? b : a); go() });
 setInterval(() => { const p = K.nowB(); $('clock').textContent = p.hour + ':' + p.minute + ':' + p.second }, 1000);
 async function refresh() { try { await K.loadLive() } catch (e) { console.error(e) } ALL = K.orders(); render() }
 K.loadStatic().then(refresh); setInterval(refresh, 5 * 60 * 1000);
