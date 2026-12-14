@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detalji · Keramika Jovanović</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><g fill="#fff"><path d="M15 1l6 6-6 6-6-6z"/><path d="M8 8l6 6-6 6-6-6z"/><path d="M22 8l6 6-6 6-6-6z"/><path d="M15 15l6 6-6 6-6-6z"/></g></svg><span>КЕРАМИКА<br>ЈОВАНОВИЋ</span></div>
+  <div class="ttl"><span class="dot" id="dot"></span><div><b id="h1">Detalji</b><div class="small" id="range"></div></div></div>
+  <div><div class="clock" id="clock">--:--</div><div class="small r" id="last"></div></div>
+</header>
+<div class="bar-top">
+  <div class="pbox">
+    <div class="pline">
+      <div class="seg" role="group" aria-label="Period" id="seg">
+        <button data-p="today">Danas</button><button data-p="yest">Juče</button><button data-p="d7">7 dana</button><button data-p="d14">14 dana</button><button data-p="d30">Mesec</button><button data-p="d90">Kvartal</button><button data-p="d182">6 meseci</button><button data-p="d365">Godina</button><button data-p="custom">Prilagođeno</button>
+      </div>
+    </div>
+    <div class="crow" id="crow" hidden><input type="date" id="cf" aria-label="Od"><span class="small">–</span><input type="date" id="ct" aria-label="Do"><button class="go" id="cgo">Primeni</button><span class="lim" id="clim"></span></div>
+  </div>
+  <nav class="tabs"><a href="/">Dashboard</a><a href="/analitika.html">📊 Analitika</a><a href="/kalendar.html">📅 Kalendar</a><a href="/regioni.html">🗺️ Regionalni pregled</a><a href="/detalji.html" class="on">🔎 Detalji</a></nav>
+</div>
+<main>
+  <section class="kpis5">
+    <div class="card kpi"><div class="small">Prodato artikala</div><div class="v" id="k1">–</div><div class="small" id="k1P"></div></div>
+    <div class="card kpi"><div class="small">Povraćaji</div><div class="v" id="k2">–</div><div class="small" id="k2P"></div></div>
+    <div class="card kpi"><div class="small">Kuponi (popust)</div><div class="v" id="k3">–</div><div class="small" id="k3P"></div></div>
+    <div class="card kpi"><div class="small">Ponovljeni kupci</div><div class="v" id="k4">–</div><div class="small" id="k4P"></div></div>
+    <div class="card kpi"><div class="small">Od porudžbine do „Gotovo“</div><div class="v" id="k5">–</div><div class="small" id="k5P"></div></div>
+  </section>
+
+  <h2 class="sec">1 · Artikli za sve porudžbine</h2>
+  <section class="g2 wide">
+    <div class="card"><div class="hd"><h2>Top 30 artikala</h2><span class="small" id="itCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Artikal</th><th>Kategorija</th><th class="r">Kom</th><th class="r">Vrednost</th><th class="r">Udeo</th><th class="r">Porudž.</th><th>Zaliha</th></tr></thead><tbody id="itT"></tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Kategorije</h2><span class="small">po Woo kategoriji proizvoda</span></div>
+      <div class="scroll"><table><thead><tr><th>Kategorija</th><th class="r">Porudž.</th><th class="r">Kom</th><th class="r">Vrednost</th><th class="r">Udeo</th><th></th></tr></thead><tbody id="catT"></tbody></table></div></div>
+  </section>
+
+  <h2 class="sec">2 · Povraćaji i kuponi</h2>
+  <section class="g2">
+    <div class="card"><div class="hd"><h2>Kuponi</h2><span class="small" id="cpCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Kod</th><th class="r">Porudž.</th><th class="r">Popust</th><th class="r">Vrednost porudž.</th><th class="r">Prosek porudž.</th><th></th></tr></thead><tbody id="cpT"></tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Povraćaji</h2><span class="small" id="rfCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Porudžbina</th><th>Datum</th><th>Status</th><th class="r">Porudžbina</th><th class="r">Vraćeno</th></tr></thead><tbody id="rfT"></tbody></table></div></div>
+  </section>
+
+  <h2 class="sec">3 · Novi i ponovljeni kupci</h2>
+  <section class="g2">
+    <div class="card"><div class="hd"><h2>Kupci u periodu</h2><span class="small" id="cuCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Kupac</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Udeo</th><th class="r">Prosek</th></tr></thead><tbody id="cuT"></tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Koliko puta kupuju</h2><span class="small">kupci koji su poručili u periodu, po ukupnom broju porudžbina</span></div>
+      <div class="scroll"><table><thead><tr><th>Broj porudžbina</th><th class="r">Kupaca</th><th class="r">Udeo</th><th class="r">Vrednost (period)</th><th></th></tr></thead><tbody id="cuF"></tbody></table></div></div>
+  </section>
+
+  <h2 class="sec">4 · Zalihe</h2>
+  <section class="card">
+    <div class="hd"><h2>Najprodavaniji artikli i stanje zaliha</h2><span class="small" id="stCov"></span>
+      <div class="mini seg" id="stMode"><button data-m="all" aria-pressed="true">Svi</button><button data-m="low">Samo malo / nema</button></div></div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Artikal</th><th>Šifra</th><th>Kategorija</th><th class="r">Prodato u periodu</th><th class="r">Ukupno prodato</th><th class="r">Zaliha</th><th>Stanje</th></tr></thead><tbody id="stT"></tbody></table></div>
+  </section>
+
+  <h2 class="sec">5 · Dostava i vreme obrade</h2>
+  <section class="g2">
+    <div class="card"><div class="hd"><h2>Način dostave</h2><span class="small" id="shCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Metoda</th><th class="r">Porudž.</th><th class="r">Udeo</th><th class="r">Vrednost</th><th class="r">Pros. dostava</th><th></th></tr></thead><tbody id="shT"></tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Vreme do „Gotovo“</h2><span class="small" id="tmCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Trajanje</th><th class="r">Porudž.</th><th class="r">Udeo</th><th></th></tr></thead><tbody id="tmT"></tbody></table></div>
+      <div class="hd"><h2>Otvorene duže od 3 dana</h2><span class="small" id="opCov"></span></div>
+      <div class="scroll"><table><thead><tr><th>Porudžbina</th><th>Datum</th><th>Status</th><th class="r">Dana</th><th class="r">Vrednost</th></tr></thead><tbody id="opT"></tbody></table></div></div>
+  </section>
+  <footer class="small" id="foot"></footer>
+</main>
+<script>window.KJPAGE='Detalji';</script>
+<script src="/assets/core.js"></script>
+<script src="/assets/detalji.js"></script>
+</body>
+</html>
