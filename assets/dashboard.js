@@ -2,16 +2,12 @@
 const K = window.KJ, R = window.KJREG;
 const { esc, nf0, nf2, nf1, pct, short, dn, ds, dd, ddy, MON, WD } = K;
 const $ = id => document.getElementById(id);
-const PER = K.PER, HAS_CMP = !!$('cmpT');   // compare mode exists only on the Dashboard
 const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v) } catch (e) { return null } };
-/* URL hash: #A or #A|B — A/B are preset ids or custom ranges, so a view can be bookmarked or sent to someone. */
-const [hA, hB] = decodeURIComponent(location.hash.slice(1)).split('|');
+/* URL hash: a preset id or a custom range (c:FROM:TO), so a view can be bookmarked or sent to someone. */
+const hA = decodeURIComponent(location.hash.slice(1)).split('|')[0];
 let period = K.isPeriod(hA) ? hA : (K.isPeriod(ls('kjPeriod')) ? ls('kjPeriod') : 'today');
-let cmpKey = HAS_CMP && K.isPeriod(hB) ? hB : (HAS_CMP && K.isPeriod(ls('kjCmp')) ? ls('kjCmp') : '');
-let cmpOn = HAS_CMP && !!cmpKey && (K.isPeriod(hB) || ls('kjCmpOn') === '1');
 const rangeS = X => X.len === 1 ? ddy(X.end) : ddy(X.start) + ' – ' + ddy(X.end);
-const setHash = () => history.replaceState(null, '', '#' + period + (cmpOn && cmpKey ? '|' + cmpKey : ''));
-const persist = () => { ls('kjPeriod', period); if (HAS_CMP) { ls('kjCmp', cmpKey); ls('kjCmpOn', cmpOn ? '1' : '0') } setHash() };
+const persist = () => { ls('kjPeriod', period); history.replaceState(null, '', '#' + period) };
 let pieMode = 'v', catFilter = '', ALL = [], first = true;
 const seen = new Set(), open = new Set(), openFam = new Set();
 const sum = a => a.reduce((s, o) => s + o.total, 0);
@@ -27,43 +23,33 @@ function render() {
   const A = K.resolvePeriod(period, T), { label, len, start, end } = A;
   const inR = (o, a, b) => { const d = day(o); return d >= a && d <= b };
   const O = ALL.filter(o => inR(o, start, end));
-  let B, prevAll, P, cmp;
-  if (cmpOn && cmpKey) {   // compare mode: B is whatever period the user picked (any preset or custom, earlier or later)
-    B = K.resolvePeriod(cmpKey, T); prevAll = P = ALL.filter(o => inR(o, B.start, B.end)); cmp = 'vs period B';
-  } else {                  // default: the previous period of the same length
-    B = { start: start - len, end: start - 1, len, label: 'prethodni period', custom: false };
-    prevAll = P = ALL.filter(o => inR(o, B.start, B.end)); cmp = 'vs prethodni period';
-    if (period === 'today') { P = prevAll.filter(o => +o.time.slice(11, 13) + +o.time.slice(14, 16) / 60 <= nowH); cmp = 'vs juče do ' + p.hour + ':' + p.minute }
-    if (period === 'yest') cmp = 'vs prekjuče';
-  }
-  const CMP = !!(cmpOn && cmpKey);
+  // comparison: the previous period of the same length
+  const B = { start: start - len, end: start - 1, len };
+  const prevAll = ALL.filter(o => inR(o, B.start, B.end)); let P = prevAll, cmp = 'vs prethodni period';
+  if (period === 'today') { P = prevAll.filter(o => +o.time.slice(11, 13) + +o.time.slice(14, 16) / 60 <= nowH); cmp = 'vs juče do ' + p.hour + ':' + p.minute }
+  if (period === 'yest') cmp = 'vs prekjuče';
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === (A.custom ? 'custom' : A.key)));
-  controls(A, B, T);
-  $('h1').textContent = (window.KJPAGE || 'Webshop uživo') + ' · ' + (CMP ? 'poređenje' : label.split(' (')[0]);
-  $('range').textContent = (CMP ? 'A: ' : '') + rangeS(A) + (CMP ? '   ⇄   B: ' + rangeS(B) : '') + ' · Europe/Belgrade';
+  controls(A, T);
+  $('h1').textContent = (window.KJPAGE || 'Webshop uživo') + ' · ' + label.split(' (')[0];
+  $('range').textContent = rangeS(A) + ' · Europe/Belgrade';
   const N = O.length, V = sum(O), pN = P.length, pV = sum(P);
   const shipKnown = O.filter(o => o.shipping != null), S = shipKnown.reduce((s, o) => s + o.shipping, 0), VS = sum(shipKnown);
   if ($('kV')) {
-  // compare mode: B's total and, where it makes sense, the per-day average of both (periods may differ in length)
-  const vsA = (a, b, money, daily) => !CMP ? '' : `<div class="vs">B: <b>${nf0.format(b)}${money ? ' RSD' : ''}</b>${daily ? ` · dnevno A <b>${nf0.format(a / len)}</b> vs B <i>${nf0.format(b / B.len)}</i>${money ? ' RSD' : ''}` : ''}${len !== B.len ? ` · ${len} vs ${B.len} dana` : ''}</div>`;
-  $('kV').innerHTML = nf2.format(V) + '<small>RSD</small>'; $('dV').innerHTML = dlt(V, pV, true) + ' ' + cmp + vsA(V, pV, true, true);
-  $('kN').textContent = nf0.format(N); $('dN').innerHTML = dlt(N, pN) + ' ' + cmp + vsA(N, pN, false, true);
-  $('kA').innerHTML = nf0.format(N ? V / N : 0) + '<small>RSD</small>'; $('dA').innerHTML = dlt(N ? V / N : 0, pN ? pV / pN : 0, true) + ' ' + cmp + vsA(N ? V / N : 0, pN ? pV / pN : 0, true, false);
+  $('kV').innerHTML = nf2.format(V) + '<small>RSD</small>'; $('dV').innerHTML = dlt(V, pV, true) + ' ' + cmp;
+  $('kN').textContent = nf0.format(N); $('dN').innerHTML = dlt(N, pN) + ' ' + cmp;
+  $('kA').innerHTML = nf0.format(N ? V / N : 0) + '<small>RSD</small>'; $('dA').innerHTML = dlt(N ? V / N : 0, pN ? pV / pN : 0, true) + ' ' + cmp;
   // net & shipping: shipping is known for email orders; snapshot orders count with VAT only
   const net = (V - S) / (1 + K.VAT);
-  const pShip = P.filter(o => o.shipping != null), pSh = pShip.reduce((s, o) => s + o.shipping, 0), pNet = (pV - pSh) / (1 + K.VAT);
-  const vsB = b => CMP ? `<div class="vs">B: <b>${nf0.format(b)} RSD</b></div>` : '';
-  $('kNet').textContent = nf0.format(net); $('kNetP').innerHTML = `<b>${pct(net, V)}</b> vrednosti · PDV ${nf0.format(V - S - net)} RSD` + vsB(pNet);
-  $('kShip').textContent = shipKnown.length ? nf0.format(S) : '–'; $('kShipP').innerHTML = (shipKnown.length ? `<b>${pct(S, VS)}</b> vrednosti · ${shipKnown.length < N ? 'za ' + shipKnown.length + ' od ' + N + ' porudž. (iz mejlova)' : 'sve porudžbine'}` : 'poznata samo za porudžbine iz mejlova') + vsB(pSh);
+  $('kNet').textContent = nf0.format(net); $('kNetP').innerHTML = `<b>${pct(net, V)}</b> vrednosti · PDV ${nf0.format(V - S - net)} RSD`;
+  $('kShip').textContent = shipKnown.length ? nf0.format(S) : '–'; $('kShipP').innerHTML = (shipKnown.length ? `<b>${pct(S, VS)}</b> vrednosti · ${shipKnown.length < N ? 'za ' + shipKnown.length + ' od ' + N + ' porudž. (iz mejlova)' : 'sve porudžbine'}` : 'poznata samo za porudžbine iz mejlova');
   const C = O.filter(o => K.isCard(o.pay)), BNK = O.filter(o => !K.isCard(o.pay)), H = O.filter(o => o.status === 'on-hold');
   const cV = sum(C), bV = sum(BNK), hV = sum(H);
-  const pcV = sum(P.filter(o => K.isCard(o.pay))), pbV = sum(P.filter(o => !K.isCard(o.pay))), phV = sum(P.filter(o => o.status === 'on-hold'));
-  $('kCard').textContent = nf0.format(cV); $('kCardP').innerHTML = `<b>${pct(cV, V)}</b> vrednosti · ${C.length} porudž. (<b>${pct(C.length, N)}</b>)` + vsB(pcV);
-  $('kBank').textContent = nf0.format(bV); $('kBankP').innerHTML = `<b>${pct(bV, V)}</b> vrednosti · ${BNK.length} porudž. (<b>${pct(BNK.length, N)}</b>)` + vsB(pbV);
-  $('kHold').textContent = nf0.format(hV); $('kHoldP').innerHTML = `<b>${pct(hV, V)}</b> vrednosti · ${H.length} porudž. (<b>${pct(H.length, N)}</b>)` + vsB(phV);
+  $('kCard').textContent = nf0.format(cV); $('kCardP').innerHTML = `<b>${pct(cV, V)}</b> vrednosti · ${C.length} porudž. (<b>${pct(C.length, N)}</b>)`;
+  $('kBank').textContent = nf0.format(bV); $('kBankP').innerHTML = `<b>${pct(bV, V)}</b> vrednosti · ${BNK.length} porudž. (<b>${pct(BNK.length, N)}</b>)`;
+  $('kHold').textContent = nf0.format(hV); $('kHoldP').innerHTML = `<b>${pct(hV, V)}</b> vrednosti · ${H.length} porudž. (<b>${pct(H.length, N)}</b>)`;
   $('ratio').innerHTML = V ? `<div class="c" style="width:${cV / V * 100}%">Kartica ${pct(cV, V)}</div><div class="b" style="width:${bV / V * 100}%">Račun ${pct(bV, V)}</div>` : '<div class="small">Nema porudžbina u periodu</div>';
   }
-  chart(O, prevAll, len, start, end, nowH, period === 'today', B.start, B.len, CMP ? B : null);
+  chart(O, prevAll, len, start, end, nowH, period === 'today', B.start);
   analytics(O, V, len, start, end);
   products(O, V);
   woo(start, end, V, N);
@@ -74,19 +60,12 @@ function render() {
   footer();
 }
 
-/* Keeps the period controls in step with the state: custom rows, date bounds (first recorded order → today, grows with the data), compare row. */
-function controls(A, B, T) {
+/* Keeps the period controls in step with the state: custom row and date bounds (first recorded order → today, grows with the data). */
+function controls(A, T) {
   const first = K.firstDate(), today = K.today();
-  ['cf', 'ct', 'bf', 'bt'].forEach(i => { if ($(i)) { $(i).min = first; $(i).max = today } });
+  ['cf', 'ct'].forEach(i => { if ($(i)) { $(i).min = first; $(i).max = today } });
   if ($('clim')) $('clim').textContent = 'dostupno ' + ddy(dn(first)) + ' – ' + ddy(T);
   if ($('crow')) { $('crow').hidden = !A.custom; if (A.custom) { $('cf').value = ds(A.start); $('ct').value = ds(A.end) } }
-  if (!HAS_CMP) return;
-  const on = cmpOn && !!cmpKey; $('cmpT').setAttribute('aria-pressed', on); $('brow').hidden = !on;
-  if (!on) return;
-  const isPrev = B.custom && B.start === A.start - A.len && B.end === A.start - 1;
-  const sel = isPrev ? 'prev' : B.custom ? 'custom' : B.key;
-  document.querySelectorAll('#segB button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === sel));
-  $('browc').hidden = !(B.custom && !isPrev); if (B.custom) { $('bf').value = ds(B.start); $('bt').value = ds(B.end) }
 }
 
 function analytics(O, V, len, start, end) {
@@ -107,20 +86,19 @@ function analytics(O, V, len, start, end) {
 }
 function median(a) { a = [...a].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 }
 
-/* Period B (compare mode or the previous period) is drawn as the ghost, aligned to A by relative day: day 1 of B under day 1 of A. */
-function chart(O, prev, len, start, end, nowH, isToday, pStart, pLen, Bp) {
+/* The previous period is drawn as the ghost, aligned by relative day: its day 1 under day 1 of the selected period. */
+function chart(O, prev, len, start, end, nowH, isToday, pStart) {
   if (!$('ch')) return;
   const Bk = [], G = []; let showLbl, nowX = null;
-  const gl = Bp ? 'B: ' + (Bp.len === 1 ? ddy(Bp.end) : dd(Bp.start) + ' – ' + ddy(Bp.end)) : null;
   if (len === 1) {
-    $('chT').textContent = 'Tok dana · vrednost po satu'; $('ghL').textContent = gl ? (pLen === 1 ? gl : gl + ' · prosek po satu') : (isToday ? 'juče' : 'prekjuče');
+    $('chT').textContent = 'Tok dana · vrednost po satu'; $('ghL').textContent = isToday ? 'juče' : 'prekjuče';
     const H0 = 7, H1 = 24; for (let h = H0; h < H1; h++) { Bk.push({ l: String(h).padStart(2, '0') + 'h', v: 0, n: 0 }); G.push(0) }
     O.forEach(o => { const i = Math.max(0, +o.time.slice(11, 13) - H0); Bk[i].v += o.total; Bk[i].n++ });
-    prev.forEach(o => { const i = Math.max(0, +o.time.slice(11, 13) - H0); G[i] += o.total / (pLen > 1 ? pLen : 1) });
+    prev.forEach(o => { const i = Math.max(0, +o.time.slice(11, 13) - H0); G[i] += o.total });
     showLbl = i => i % 2 === 0; if (isToday && nowH >= H0) nowX = ((Math.min(nowH, H1) - H0) / (H1 - H0) * 100).toFixed(2);
   } else {
     const step = len <= 62 ? 1 : len <= 200 ? 7 : 0;
-    $('chT').textContent = 'Vrednost ' + (step === 1 ? 'po danima' : step === 7 ? 'po nedeljama' : 'po mesecima') + (Bp && pLen !== len ? ' · B poravnat od 1. dana' : ''); $('ghL').textContent = gl || 'prethodni period';
+    $('chT').textContent = 'Vrednost ' + (step === 1 ? 'po danima' : step === 7 ? 'po nedeljama' : 'po mesecima'); $('ghL').textContent = 'prethodni period';
     let nb, idx;
     if (!step) {
       const mk = d => { const x = ds(d); return (+x.slice(0, 4)) * 12 + (+x.slice(5, 7)) - 1 }, m0 = mk(start); nb = mk(end) - m0 + 1;
@@ -270,7 +248,6 @@ function footer() {
     `Mejlovi proveravani u ${m.updated ? m.updated.slice(11, 16) : '–'} (osvežava se na 5 min) · porudžbine pre ${K.emailStart() ? ddy(dn(K.emailStart())) : '–'} su iz Woo liste i snimka (mesto i izvor da, artikli ne)`;
 }
 
-const prevKey = () => { const T = dn(K.today()), A = K.resolvePeriod(period, T); return K.customKey(ds(A.start - A.len), ds(A.start - 1)) };
 const pickCustom = (fI, tI) => { const a = $(fI).value, b = $(tI).value; if (!a || !b) return null; return K.customKey(a <= b ? a : b, a <= b ? b : a) };
 $('seg') && $('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -278,13 +255,6 @@ $('seg') && $('seg').addEventListener('click', e => {
   period = b.dataset.p; persist(); render();
 });
 $('cgo') && $('cgo').addEventListener('click', () => { const k = pickCustom('cf', 'ct'); if (!k) return; period = k; persist(); render() });
-$('cmpT') && $('cmpT').addEventListener('click', () => { cmpOn = !cmpOn; if (cmpOn && !cmpKey) cmpKey = prevKey(); persist(); render() });
-$('segB') && $('segB').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.p === 'custom') { $('browc').hidden = false; document.querySelectorAll('#segB button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('bf').focus(); return }
-  cmpKey = b.dataset.p === 'prev' ? prevKey() : b.dataset.p; cmpOn = true; persist(); render();
-});
-$('bgo') && $('bgo').addEventListener('click', () => { const k = pickCustom('bf', 'bt'); if (!k) return; cmpKey = k; cmpOn = true; persist(); render() });
 $('pieMode') && $('pieMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pieMode = b.dataset.m; document.querySelectorAll('#pieMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); render() });
 $('catF') && $('catF').addEventListener('change', e => { catFilter = e.target.value; render() });
 $('top') && $('top').addEventListener('click', e => { const r = e.target.closest('tr.fam'); if (!r) return; const k = r.dataset.k; openFam.has(k) ? openFam.delete(k) : openFam.add(k); render() });
@@ -294,7 +264,7 @@ const hl = i => { if (!pieWrap) return; pieWrap.classList.toggle('hl', i != null
 pieWrap && pieWrap.addEventListener('mouseover', e => { const t = e.target.closest('[data-i]'); hl(t ? t.dataset.i : null) });
 pieWrap && pieWrap.addEventListener('mouseleave', () => hl(null));
 addEventListener('resize', () => ALL.length && render());
-addEventListener('hashchange', () => { const [a, b] = decodeURIComponent(location.hash.slice(1)).split('|'); if (!K.isPeriod(a)) return; period = a; if (HAS_CMP) { cmpOn = K.isPeriod(b); if (cmpOn) cmpKey = b } persist(); render() });
+addEventListener('hashchange', () => { const a = decodeURIComponent(location.hash.slice(1)).split('|')[0]; if (!K.isPeriod(a)) return; period = a; persist(); render() });
 setInterval(() => { const p = K.nowB(); $('clock').textContent = p.hour + ':' + p.minute + ':' + p.second }, 1000);
 
 async function refresh() {
