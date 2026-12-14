@@ -126,13 +126,22 @@ def sync_orders(after_iso):
 
 def sync_daily(after_date, before_date):
     """Official daily revenue report via wc-analytics."""
-    data, _ = api("/wp-json/wc-analytics/reports/revenue/stats", {
-        "interval": "day",
-        "after": after_date + "T00:00:00",
-        "before": before_date + "T23:59:59",
-        "per_page": 100, "order": "asc", "orderby": "date",
-    })
-    intervals = (data or {}).get("intervals", []) if isinstance(data, dict) else []
+    # The stats endpoint pages its intervals (max 100 a page), so walk every page.
+    intervals, page = [], 1
+    while True:
+        data, hdr = api("/wp-json/wc-analytics/reports/revenue/stats", {
+            "interval": "day",
+            "after": after_date + "T00:00:00",
+            "before": before_date + "T23:59:59",
+            "per_page": 100, "page": page, "order": "asc", "orderby": "date",
+        })
+        chunk = (data or {}).get("intervals", []) if isinstance(data, dict) else []
+        intervals.extend(chunk)
+        total_pages = int(hdr.get("X-WP-TotalPages") or 0)
+        if not chunk or len(chunk) < 100 or page >= total_pages:
+            break
+        page += 1
+        time.sleep(0.3)
     rows = []
     for it in intervals:
         s = it.get("subtotals", {})
@@ -147,6 +156,21 @@ def sync_daily(after_date, before_date):
             "total": round(float(s.get("total_sales") or 0), 2),
         })
     return rows
+
+
+def read_rows(name):
+    path = os.path.join(os.path.dirname(__file__), "..", "data", name)
+    try:
+        return json.load(open(path, encoding="utf-8")).get("rows", [])
+    except Exception:
+        return []
+
+
+def merge(old, new, key):
+    """Fresh rows win; rows outside the synced window are kept so history never shrinks."""
+    seen = {r[key] for r in new}
+    kept = [r for r in old if r.get(key) not in seen]
+    return sorted(kept + new, key=lambda r: (r.get("d") or "", str(r.get(key))), reverse=(key == "id"))
 
 
 def write(name, payload):
@@ -169,6 +193,7 @@ def main():
     changed = []
     try:
         orders = sync_orders(after.strftime("%Y-%m-%dT%H:%M:%S"))
+        orders = merge(read_rows("woo_orders.json"), orders, "id") if orders else orders
         if orders and write("woo_orders.json", {"source": f"WooCommerce API (auto {stamp})", "rows": orders}):
             changed.append(f"woo_orders.json ({len(orders)})")
         print(f"orders: {len(orders)}")
@@ -176,6 +201,7 @@ def main():
         print(f"orders sync failed: {type(e).__name__}: {e}", file=sys.stderr)
     try:
         daily = sync_daily(after.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d"))
+        daily = merge(read_rows("woo_daily.json"), daily, "d") if daily else daily
         if daily and write("woo_daily.json", {"source": f"WooCommerce izveštaj prihoda (auto {stamp})", "rows": daily}):
             changed.append(f"woo_daily.json ({len(daily)})")
         print(f"daily rows: {len(daily)}")
